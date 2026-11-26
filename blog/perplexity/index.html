@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basics: Perplexity · Rank Zero</title>
+<meta name="description" content="&quot;The model has a cross-entropy of 3.54 bits per letter&quot; means nothing to most people. &quot;It is as unsure as someone rolling an 11.6-sided die&quot; means something to everyone. Perplexity is that translation. This post builds it from fair dice, shows why it is a geometric mean, why the same model can have a perplexity of 11.6 or of 39 million depending on how you count, and why only perplexity on text the model has never seen is worth reporting.">
+<meta name="author" content="Somshekar M">
+<link rel="canonical" href="https://somshekar632000.github.io/blog/perplexity/">
+<meta property="og:title" content="Basics: Perplexity · Rank Zero">
+<meta property="og:description" content="&quot;The model has a cross-entropy of 3.54 bits per letter&quot; means nothing to most people. &quot;It is as unsure as someone rolling an 11.6-sided die&quot; means something to everyone. Perplexity is that translation. This post builds it from fair dice, shows why it is a geometric mean, why the same model can have a perplexity of 11.6 or of 39 million depending on how you count, and why only perplexity on text the model has never seen is worth reporting.">
+<meta property="og:url" content="https://somshekar632000.github.io/blog/perplexity/">
+<link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="/assets/js/site.js"></script>
+</head>
+<body>
+<header class="nav"><div class="nav-inner">
+<a class="nav-logo" href="/"><span class="dot"></span>somshekar<span class="rank">@rank0</span></a>
+<button class="nav-menu" type="button" aria-label="Menu">☰</button>
+<ul class="nav-links">
+<li><a href="/">Home</a></li><li><a href="/blog/" class="on">Rank Zero</a></li><li><a href="/#projects">Projects</a></li>
+<li><a href="https://github.com/somshekar632000">GitHub</a></li><li><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a></li>
+<li><button class="theme-btn" type="button" aria-label="Toggle light and dark theme">☀</button></li>
+</ul></div></header>
+<script defer src="/assets/js/fig.js"></script><script defer src="/assets/js/figures/perplexity.js"></script>
+<main>
+<header class="article-head" style="--c: var(--text-2)"><div class="wrap">
+<p class="eyebrow"><a href="/blog/#basics">Basics · 03</a></p>
+<h1>Basics: Perplexity</h1>
+<p class="dek">&quot;The model has a cross-entropy of 3.54 bits per letter&quot; means nothing to most people. &quot;It is as unsure as someone rolling an 11.6-sided die&quot; means something to everyone. Perplexity is that translation. This post builds it from fair dice, shows why it is a geometric mean, why the same model can have a perplexity of 11.6 or of 39 million depending on how you count, and why only perplexity on text the model has never seen is worth reporting.</p>
+<div class="meta"><span>Somshekar M</span><span>Published <time datetime="2026-11-22">November 22, 2026</time></span><span>19 min read</span></div>
+<div class="tag-row" style="margin-top:12px"><span class="tag">Basics</span><span class="tag">Perplexity</span><span class="tag">Evaluation</span><span class="tag">Held-out data</span></div>
+
+</div></header>
+<div class="article-layout" style="--c: var(--text-2)">
+<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol><li><a href="#die">A die with a fractional number of sides</a></li><li><a href="#model">The perplexity of a model on data</a></li><li><a href="#units">Perplexity per what?</a></li><li><a href="#heldout">Only unseen text counts</a></li><li><a href="#floor">How low can perplexity go?</a></li><li><a href="#averaging">Combining perplexities: do not average them</a></li><li><a href="#confusions">Ways to fool yourself</a></li><li><a href="#ahead">Looking ahead</a></li><li><a href="#takeaways">Key takeaways</a></li><li><a href="#questions">Questions</a></li><li><a href="#learn-more">Learn more</a></li><li><a href="#references">References</a></li></ol></nav>
+<article class="prose">
+
+
+<section id="start">
+<p>The previous post ended with a table: a uniform model of the names costs 4.75 bits per letter, a model of letter frequencies 4.07, and the bigram model 3.54. Those numbers are exactly right and almost impossible to feel. Is 3.54 bits good? Is the difference between 4.07 and 3.54 a lot? Nobody has an intuition for fractions of a bit.</p>
+<p>Everybody has an intuition for dice. A die with 27 sides is hard to predict; a die with 2 sides, much less so. Perplexity turns every one of those bit counts into a die. It is the most widely reported number in language modelling, and also one of the most often misread, so this post builds it carefully.</p>
+<div class="callout start"><span class="label">before you start</span>
+<p><strong>You should know:</strong> probability distributions and the chain rule (<a href="/blog/probability/">Basics: Probability</a>), and surprise, entropy and cross-entropy in bits (<a href="/blog/information/">Basics: Information</a>).</p>
+<p><strong>You will learn:</strong> perplexity as the number of sides of an equivalent fair die; the perplexity of a distribution and of a model on data; why it is the inverse of a geometric mean; why it does not depend on the base of the logarithm; why it is not the average number of guesses; how the unit you count in changes it enormously; held-out data, and why perplexity on text a model was built from is misleading; the lowest perplexity possible; how to combine the perplexities of several texts; and how perplexity is used to choose and clean data.</p>
+<p><strong>How to read the figures:</strong> each is a narrated animation. Use <b>Next</b>, the arrow keys or <b>Play</b>; afterwards the controls are yours.</p>
+</div>
+<div class="callout insight"><span class="label">the whole post in one paragraph</span>
+<p>Perplexity is \(2^{\text{entropy}}\) for a distribution, and \(2^{\text{cross-entropy}}\) for a model scored on data: the number of equally likely options that would leave you exactly as uncertain. Equivalently, it is one over the geometric mean of the probabilities the model gave to what actually happened, which is why a single confident mistake raises it so much. It only means something together with its unit (per letter, per word, per byte) and the text it was measured on, and that text must be text the model has never seen.</p>
+</div>
+</section>
+
+<section id="die">
+<h2>A die with a fractional number of sides</h2>
+<p>Start with something whose uncertainty everyone agrees on: a fair die with \(k\) sides. Its entropy, from the previous post, is \(\log_2 k\) bits. Turn that around: given any entropy \(H\), there is a fair die with exactly that entropy, the one with \(k = 2^H\) sides. That number is the <strong>perplexity</strong>.</p>
+<div class="eq">\[\text{PPL}(p) = 2^{H(p)}\]</div>
+<figure class="fig wide" data-fig="pp-die">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<button class="fbtn" type="button" data-action="fair6">fair die</button>
+<button class="fbtn" type="button" data-action="loaded">loaded die</button>
+<button class="fbtn" type="button" data-action="afterq">after q</button>
+<button class="fbtn" type="button" data-action="any">any letter</button>
+<button class="fbtn" type="button" data-action="uniform">uniform</button>
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<label class="ctl"><select style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px"></select></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 1</span>Left: a distribution drawn as in the previous post, with width = probability and height = surprise, so the area is the entropy. Right: the fair die with the same area. Its number of sides, usually not a whole number, is the perplexity. Pick any symbol of the names or Kannada words and see its die.</figcaption>
+</figure>
+<p>The loaded die in step 2 is the example to remember. It has six faces, but because one of them comes up half the time, guessing it is easier: exactly as easy as guessing a fair die with 4.47 sides. Perplexity measures the <strong>effective number of choices</strong>, not the nominal one. A real distribution with many possible outcomes, most of them rare, can have a small perplexity. The letter after q has eleven possible values in the names, and a perplexity of 2.60.</p>
+<p>A few properties follow directly from the picture.</p>
+<ul>
+<li><strong>Bounds.</strong> Perplexity is at least 1 (a certain outcome, entropy 0) and at most the number of possible outcomes (a uniform distribution, the largest possible entropy).</li>
+<li><strong>The base does not matter.</strong> Measure entropy in nats instead of bits and use \(e\) instead of 2: \(e^{H_{\text{nats}}} = 2^{H_{\text{bits}}}\), because changing the base of the logarithm and of the exponential cancel. Perplexity is the one number in this business that has no units of information at all. It is a count.</li>
+<li><strong>The name.</strong> To be perplexed is to be confused. The term was introduced by Frederick Jelinek, Robert Mercer, Lalit Bahl and James Baker at IBM in 1977, as "a measure of the difficulty of speech recognition tasks": how many words, effectively, a recognizer has to choose between at each point. Jurafsky and Martin's textbook calls it the "weighted average branching factor" of a language.</li>
+</ul>
+</section>
+
+<section id="model">
+<h2>The perplexity of a model on data</h2>
+<p>Figure 1 shows the perplexity of a distribution we know exactly. In practice we have a <strong>model</strong> \(q\) and some data, and we want to know how perplexed the model is by that data. The previous post showed how to score a model on data: charge it \(-\log_2 q(x)\) bits for every outcome \(x\) that actually happened and average. That average is the cross-entropy, and the model's perplexity on the data is its die:</p>
+<div class="eq">\[\text{PPL} = 2^{-\frac{1}{T}\sum_{t=1}^{T} \log_2 q(x_t)}\]</div>
+<p class="eq-note">\(T\) is the number of outcomes in the data, \(x_t\) the outcome at position \(t\), and \(q(x_t)\) the probability the model gave it. For text, \(q(x_t)\) is the model's probability for the symbol at position \(t\) given everything before it.</p>
+<p>That formula hides something much easier to remember. A sum of logarithms is the logarithm of a product, so the exponent undoes the logarithm, and what is left is</p>
+<div class="eq">\[\text{PPL} = \left( \prod_{t=1}^{T} q(x_t) \right)^{-1/T} = \frac{1}{\text{geometric mean of the probabilities the model gave to what actually happened}}\]</div>
+<figure class="fig wide" data-fig="pp-geo">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<button class="fbtn" type="button" data-action="half">1/2, 1/4, 1/8</button>
+<button class="fbtn" type="button" data-action="good">ten good guesses</button>
+<button class="fbtn" type="button" data-action="disaster">one disaster</button>
+<button class="fbtn" type="button" data-action="zero">one zero</button>
+<button class="fbtn" type="button" data-action="mixed">mixed</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 2</span>Each bar is the probability a model gave to an outcome that then actually happened. Orange line: the ordinary average of those probabilities. Green line: their geometric mean. Perplexity is one over the green line. Drag any bar.</figcaption>
+</figure>
+<p>Why the geometric mean, and not the ordinary one? Because of the chain rule from the first post. The probability a model gives to a whole text is the <em>product</em> of its probabilities for each step. The geometric mean is the one "typical" probability that, used at every step, gives the same product. So perplexity is honest about the whole text in a way an ordinary average is not: the ordinary average of nine 0.9s and one 0.001 is a respectable-looking 0.81, while the product, and therefore the probability of the whole sequence, has collapsed by a factor of a thousand. The geometric mean notices; the arithmetic mean does not.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">perplexity</span><span class="p">(</span><span class="n">probs</span><span class="p">):</span>                       <span class="c1"># probabilities a model gave to what actually happened</span>
+    <span class="n">avg_surprise</span> <span class="o">=</span> <span class="o">-</span><span class="nb">sum</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">probs</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">probs</span><span class="p">)</span>
+    <span class="k">return</span> <span class="mi">2</span> <span class="o">**</span> <span class="n">avg_surprise</span>                 <span class="c1"># same as 1 / geometric mean of probs</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">perplexity</span><span class="p">([</span><span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">8</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">perplexity</span><span class="p">([</span><span class="mf">0.9</span><span class="p">]</span> <span class="o">*</span> <span class="mi">10</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">perplexity</span><span class="p">([</span><span class="mf">0.9</span><span class="p">]</span> <span class="o">*</span> <span class="mi">9</span> <span class="o">+</span> <span class="p">[</span><span class="mf">0.001</span><span class="p">]))</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">sum</span><span class="p">([</span><span class="mf">0.9</span><span class="p">]</span> <span class="o">*</span> <span class="mi">9</span> <span class="o">+</span> <span class="p">[</span><span class="mf">0.001</span><span class="p">])</span> <span class="o">/</span> <span class="mi">10</span><span class="p">)</span>         <span class="c1"># the ordinary average barely notices</span>
+</code></pre></div>
+<div class="outbox">4.0
+1.1111111111111112
+2.1937227620386888
+0.8101</div>
+<p>Notice that the function adds logarithms instead of multiplying probabilities. Mathematically it is the same thing, but a product of thousands of probabilities underflows to zero on a computer, as the first post showed, while a sum of their logarithms is perfectly safe.</p>
+<p>Now the three models from the end of the previous post, as dice. Scored on all 228,146 symbols of the names:</p>
+<div class="table-wrap"><table>
+<tr><th>Model</th><th>Cross-entropy</th><th>Perplexity: "as unsure as a fair die with …"</th></tr>
+<tr><td>Uniform: every symbol 1/27</td><td class="num">4.75 bits</td><td class="num">27.0 sides</td></tr>
+<tr><td>Letter frequencies</td><td class="num">4.07 bits</td><td class="num">16.8 sides</td></tr>
+<tr><td>Bigram: one letter of context</td><td class="num">3.54 bits</td><td class="num">11.6 sides</td></tr>
+</table></div>
+<p>Now the differences have a feel. Knowing letter frequencies takes 10 sides off the die; knowing the previous letter takes off five more. For the Kannada words, with 64 possible code points, the same three models give 64.0, 28.1 and 12.8: the script's rules about which marks may follow which letters are worth a lot more than English spelling habits.</p>
+<h3>What perplexity is not: the number of guesses</h3>
+<p>It is tempting to read a perplexity of 11.6 as "the model needs about 11.6 guesses per letter". It does not. If the bigram model guesses each next letter in order of its probability, starting with its favourite, it needs on average 5.2 guesses per letter, not 11.6. After q, it needs 1.62 guesses (u is right three times in four), while the perplexity is 2.60. Perplexity is the size of an equivalent fair die, a statement about how spread out the probabilities are, and a fair die with 11.6 sides takes about 6.3 guesses on average, not 11.6. Shannon used guess counts in his 1951 experiment precisely because people can produce them, and then needed careful mathematics to turn them into bounds on the entropy.</p>
+</section>
+
+<section id="units">
+<h2>Perplexity per what?</h2>
+<p>Every perplexity is "per" something: per letter, per word, per byte. That choice changes the number far more than any improvement in the model ever will.</p>
+<figure class="fig wide" data-fig="pp-units">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="pp-table"></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<div class="seg" data-param="model"><button type="button" data-value="uniform">uniform</button><button type="button" data-value="freq">frequencies</button><button type="button" data-value="bigram" class="on">bigram</button></div>
+<div class="seg" data-param="unit"><button type="button" data-value="symbol" class="on">per symbol</button><button type="button" data-value="byte">per byte</button><button type="button" data-value="word">per word</button></div>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 3</span>The surprise of every symbol, laid end to end as a ribbon (one segment per symbol, length in bits). Cutting the same ribbon into different units gives very different perplexities. The table gives the perplexity of each model in each unit, computed in your browser over the whole dataset.</figcaption>
+</figure>
+<p>The bigram model is as unsure as an 11.6-sided die about each letter of a name, and as unsure as a 39-million-sided die about each whole name. Both statements are correct: the total surprise of the dataset is the same 807,727 bits either way, divided by 228,146 symbols or by 32,033 names. Perplexities in two units are related by a simple rule. If each unit B contains on average \(r\) units A, then</p>
+<div class="eq">\[\text{PPL}_B = \text{PPL}_A^{\,r}\]</div>
+<p>A name has on average 7.12 symbols (its 6.12 letters plus the end), and \(11.6^{7.12}\) is about 39 million. Small-looking differences per letter become enormous per name.</p>
+<p>Comparisons across texts are worse still. The Kannada bigram has a perplexity of 12.8 per code point, about the same as the English one per letter, but 2.52 per byte, far lower, because every Kannada code point takes three bytes. That does not mean Kannada is "easier"; the Kannada words and the English names are different texts with different content. A perplexity compares models only when both are measured on <strong>the same text, cut into the same units</strong>.</p>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p>The unit problem is not a beginner's mistake; it is in the literature. The GPT-2 paper's main results table reports, side by side, perplexity per word piece on WikiText and the Penn Treebank, <strong>bits per byte</strong> on enwik8 and <strong>bits per character</strong> on text8, because each benchmark had a tradition of its own. When model builders compare models whose ways of cutting text into symbols differ, they convert everything to bits per byte of raw text, because a byte is the one unit every method of cutting text agrees on.</p>
+</div>
+</section>
+
+<section id="heldout">
+<h2>Only unseen text counts</h2>
+<p>There is a trap in everything so far. The bigram model was built by counting pairs in the names, and then scored on the very same names. That is like grading students on the exact questions they were given to study. A model that simply memorized every name would get a wonderful score, and be useless on the next name it meets, which the first post called the difference between memorizing and learning.</p>
+<p>The fix is to keep some data back. Split the data into a <strong>training set</strong>, used to build the model, and a <strong>held-out set</strong> (also called a test set), which the model never sees while it is being built and which is used only to score it. Perplexity on the held-out set measures what we actually care about: how well the model does on text it has never seen.</p>
+<figure class="fig wide" data-fig="pp-heldout">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<label class="ctl">context (n) <input type="range" data-param="n" min="1" max="7" step="1" value="2" data-format="int"><output></output></label>
+<label class="ctl">smoothing k <input type="range" data-param="k" min="0" max="4" step="1" value="2"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 4</span>Count-based models that look at the last 0 to 6 symbols, built from nine names in ten and scored both on those names and on the held-out tenth. Everything is counted in your browser. The smoothing \(k\) is added to every count, as in the first post; with \(k = 0\), any held-out pair the model never saw gets probability 0.</figcaption>
+</figure>
+<p>The two curves tell the story. On the training names, perplexity keeps falling as the model looks further back: 16.8 with no context, 11.6 with one letter, 6.8 with three, 5.7 with five. On the held-out names, it falls to 8.1 with three letters of context and then climbs back to 11.5 with six, almost as bad as the simple bigram. With longer contexts, most contexts in a new name have never been seen in training, the model has nothing to go on, and it falls back on near-uniform guesses. This growing gap between training and held-out performance is called <strong>overfitting</strong>, and the held-out perplexity is how you catch it.</p>
+<p>Smoothing matters here too. With \(k = 0\), seven letter pairs that occur in the held-out names (eight times in all) never occur in the training names, each gets probability 0, and the held-out perplexity is infinite: one unseen pair, and the geometric mean of Figure 2 is zero. A perplexity of infinity is the model's way of saying "this is impossible" about something that happened.</p>
+<details class="deep"><summary>Choosing settings with a third set</summary><div class="body">
+<p>Figure 4 invites you to pick the context length and the smoothing with the lowest held-out perplexity. Do that, and the held-out set is no longer unseen: you have used it to make choices, and its perplexity is now slightly optimistic. Careful work uses three sets: a training set to build the model, a <em>validation</em> set to choose settings like \(n\) and \(k\), and a test set touched once, at the very end. The GPT-2 authors, for example, tuned their models for the best perplexity on "a 5% held-out sample" of their training data, and reported final results on separate public datasets.</p>
+</div></details>
+</section>
+
+<section id="floor">
+<h2>How low can perplexity go?</h2>
+<p>Not to 1. The previous post showed that a model's cross-entropy can never be lower than the entropy of the data itself, so perplexity can never go below \(2^{H(\text{data})}\). Language is not deterministic: after "em", m, i, e and a are all real continuations, and a perfect model would still have to spread its bets.</p>
+<p>How low is that floor for English? Shannon's 1951 experiments put the entropy of printed English, with up to 100 letters of context, at "something of the order of one bit per letter". That is a perplexity of about 2 per letter: with enough context, choosing the next letter of English prose is roughly a coin flip. For comparison, 26 equally likely letters would be perplexity 26, and English letter frequencies alone (Shannon's 4.14 bits per letter) give about 17.6. Our bigram model of names, at 11.6, is a long way from 2, and that gap, between what simple counting achieves and what the structure of the language allows, is the room every better model is trying to fill.</p>
+</section>
+
+<section id="averaging">
+<h2>Combining perplexities: do not average them</h2>
+<p>Suppose a model is scored on two documents of 100 letters each. On the first its perplexity is 10, on the second 1,000. What is its perplexity on both together?</p>
+<p>Not 505, the ordinary average. Go back to the definition: the combined perplexity is 2 to the power of the average surprise over all 200 letters. The first document contributes 100 letters at \(\log_2 10\) bits each, the second 100 letters at \(\log_2 1000\) bits each, so the average is \(\log_2 100\) bits and the combined perplexity is <strong>100</strong>: the geometric mean of 10 and 1,000, weighted by the documents' lengths.</p>
+<p>The safe rule is to combine total surprises (or average log-probabilities) weighted by length, and only exponentiate at the end. Averaging perplexities directly overweights the hardest documents, and averaging per-document scores without weighting by length treats a two-word document like a novel. Both mistakes are common enough that when you read a reported perplexity it is worth asking how it was averaged.</p>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>Perplexity as a filter.</strong> Perplexity is not only used to judge models; it is used to judge data. To build a large multilingual corpus from web pages, the CCNet pipeline (Wenzek et al., 2020) trains a 5-gram model on Wikipedia in each language, which is exactly the kind of count-based model in Figure 4, only bigger, and scores every paragraph of crawled web text by its perplexity. "The lower the perplexity, the closer the data is to the targeted domain." Each language is then split into thirds, head, middle and tail, by perplexity. The authors report that perplexity "was a relative good proxy for quality", with journalistic writing landing in the head, and also its failure mode: some documents, "despite being valid text", end up in the tail "because they have a vocabulary very different from Wikipedia". A low-perplexity filter keeps text that resembles its reference, which is not the same thing as good text.</p>
+</div>
+</section>
+
+<section id="confusions">
+<h2>Ways to fool yourself</h2>
+<ul>
+<li><strong>Comparing perplexities in different units.</strong> Per letter, per word and per byte differ by orders of magnitude. Check the unit before comparing anything.</li>
+<li><strong>Comparing perplexities on different texts.</strong> A model of children's books will have lower perplexity than a model of legal contracts even if it is a worse model. Same text, or no comparison.</li>
+<li><strong>Reporting perplexity on the training data.</strong> It measures memorization. Figure 4's training curve keeps improving while the model gets worse.</li>
+<li><strong>Averaging perplexities.</strong> Combine log-probabilities weighted by length, then exponentiate.</li>
+<li><strong>Reading perplexity as the number of guesses.</strong> A perplexity of 11.6 went with 5.2 guesses per letter.</li>
+<li><strong>Expecting perplexity 1.</strong> The floor is \(2^{H(\text{data})}\), and for language it is well above 1.</li>
+<li><strong>Treating lower perplexity as better at everything.</strong> Perplexity measures how well a model predicts a particular text. A model can predict text well and still be bad at a task you care about, and the CCNet filter shows that "close to the reference text" is not the same as "good".</li>
+</ul>
+</section>
+
+<section id="ahead">
+<h2>Looking ahead</h2>
+<p>Perplexity reappears throughout the series. The terms in bold are explained in later posts.</p>
+<ul>
+<li><strong>Tokens.</strong> Real language models cut text into pieces called tokens, usually parts of words. Their perplexity is per token, so two models with different ways of cutting text cannot be compared by perplexity, which is why bits per byte matters.</li>
+<li><strong>Training loss.</strong> When a language model is built, the number that is minimized is the cross-entropy in nats, the logarithm of the perplexity. Watching it fall is watching the model's die lose sides.</li>
+<li><strong>Context windows.</strong> A real model can look back only a fixed number of tokens, so the perplexity of a long text is computed by sliding a window along it; the Hugging Face documentation describes this "strided sliding window".</li>
+<li><strong>Models that fill in blanks.</strong> Some models are built to guess missing words from both sides rather than to predict the next one. For them, the chain rule does not apply directly, and the same documentation notes that perplexity "is not well defined" for them.</li>
+</ul>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<div class="callout insight"><span class="label">what to remember</span>
+<ul>
+<li>Perplexity is \(2^{H}\): the number of sides of the fair die that is exactly as hard to predict. For a model on data, \(H\) is the cross-entropy.</li>
+<li>It equals one over the geometric mean of the probabilities the model gave to what actually happened. One confident mistake raises it a lot; a single probability of 0 makes it infinite.</li>
+<li>It is between 1 and the number of possible outcomes for a distribution, and it does not depend on the base of the logarithm.</li>
+<li>It is not the average number of guesses.</li>
+<li>Its unit changes it enormously: \(\text{PPL}_B = \text{PPL}_A^{\,r}\) when one unit B holds \(r\) units A. Compare only on the same text, in the same unit.</li>
+<li>Only held-out perplexity measures what matters; the gap between training and held-out perplexity shows overfitting.</li>
+<li>It cannot go below \(2^{H(\text{data})}\); for English, Shannon's estimate suggests about 2 per letter with long context.</li>
+<li>Combine perplexities through length-weighted log-probabilities, never by averaging them.</li>
+</ul>
+</div>
+</section>
+
+<section id="questions" class="faq">
+<h2>Questions</h2>
+<details><summary>1. What is the perplexity of a fair coin? Of a fair 20-sided die?</summary><div><p>2 and 20. For a uniform distribution over \(k\) outcomes, the entropy is \(\log_2 k\) and the perplexity is exactly \(k\).</p></div></details>
+<details><summary>2. A model gives the actual next letters of a text probabilities 0.5, 0.5, 0.25 and 0.125. What is its perplexity on this text?</summary><div><p>The surprises are 1, 1, 2 and 3 bits, averaging 1.75 bits, so the perplexity is \(2^{1.75} \approx 3.36\). Equivalently, the product is \(1/128\), and \((1/128)^{-1/4} = 128^{1/4} \approx 3.36\).</p></div></details>
+<details><summary>3. A model has perplexity 30 on a text whose symbols can take 27 different values. What does that tell you?</summary><div><p>That the model is worse than knowing nothing: a uniform guess over 27 symbols would have perplexity 27. It must be confidently wrong some of the time.</p></div></details>
+<details><summary>4. Why is perplexity the same whether you use bits or nats?</summary><div><p>Because \(2^{H_{\text{bits}}} = 2^{H_{\text{nats}} / \ln 2} = e^{H_{\text{nats}}}\). The base used for the logarithm and for the exponential cancel.</p></div></details>
+<details><summary>5. A model has perplexity 4 per letter on a text whose words average 5 letters. What is its perplexity per word, roughly?</summary><div><p>\(4^5 = 1024\), using \(\text{PPL}_{\text{word}} = \text{PPL}_{\text{letter}}^{\,r}\) with \(r\) letters per word (counting the space or end marker as a letter if the model predicts it).</p></div></details>
+<details><summary>6. Two models are scored on the same held-out text of 1,000 letters: perplexities 10 and 12. How much more probable does the better model find the text?</summary><div><p>The probability of the text is \(\text{PPL}^{-T}\), so the ratio is \((12/10)^{1000} = 1.2^{1000} \approx 10^{79}\). A modest-looking gap in perplexity is an astronomical gap in likelihood.</p></div></details>
+<details><summary>7. Training perplexity keeps falling as you add context, but held-out perplexity starts to rise. What is happening, and what would you do?</summary><div><p>Overfitting: with longer contexts, more held-out contexts were never seen in training, and the model's counts no longer generalize. Choose the context length with the lowest held-out (validation) perplexity, use more data, or use better smoothing that falls back to shorter contexts when a long one is rare.</p></div></details>
+<details><summary>8. A model's perplexity on two documents is 10 (on 900 letters) and 1,000 (on 100 letters). What is its perplexity on both together?</summary><div><p>The average surprise is \((900 \log_2 10 + 100 \log_2 1000) / 1000 = 0.9 \times 3.32 + 0.1 \times 9.97 = 3.99\) bits, so the combined perplexity is \(2^{3.99} \approx 15.8\). Not 505, and not 109 (the length-weighted ordinary average).</p></div></details>
+<details><summary>9. Why might a perplexity-based filter like CCNet's remove good text?</summary><div><p>Because low perplexity under a model trained on Wikipedia means "statistically similar to Wikipedia". Good text in a different style or vocabulary (poetry, dialect, technical writing, or text in a script the model saw little of) gets high perplexity and lands in the tail.</p></div></details>
+<details><summary>10. Can a model have lower perplexity on held-out text than on its training text?</summary><div><p>Occasionally, by chance, if the held-out text happens to be easier, or when smoothing is heavy, since smoothing takes probability away from what was seen in training. Consistently and by a lot, no: that usually means the "held-out" text overlaps with the training data, so it is not really held out.</p></div></details>
+</section>
+
+<section id="learn-more">
+<h2>Learn more</h2>
+<div class="learn">
+<a href="https://web.stanford.edu/~jurafsky/slp3/3.pdf"><span class="kind">book chapter</span><span class="t">N-gram Language Models (perplexity, smoothing, held-out sets)</span><span class="who">Jurafsky and Martin, Speech and Language Processing</span></a>
+<a href="https://thegradient.pub/understanding-evaluation-metrics-for-language-models/"><span class="kind">article</span><span class="t">Evaluation Metrics for Language Modeling</span><span class="who">Chip Huyen, The Gradient</span></a>
+<a href="https://huggingface.co/docs/transformers/perplexity"><span class="kind">documentation</span><span class="t">Perplexity of fixed-length models</span><span class="who">Hugging Face</span></a>
+<a href="https://www.youtube.com/watch?v=v68zYyaEmEA"><span class="kind">video</span><span class="t">Solving Wordle using information theory</span><span class="who">3Blue1Brown</span></a>
+<a href="https://www.princeton.edu/~wbialek/rome/refs/shannon_51.pdf"><span class="kind">paper</span><span class="t">Prediction and Entropy of Printed English (1951)</span><span class="who">Claude Shannon</span></a>
+<a href="https://www.youtube.com/watch?v=PaCmpygFfXo"><span class="kind">video</span><span class="t">The spelled-out intro to language modeling: building makemore</span><span class="who">Andrej Karpathy</span></a>
+</div>
+<p>Next in the series: <strong>likelihood and loss functions</strong>, where the cross-entropy stops being a measurement and becomes the thing a model is built to minimize.</p>
+</section>
+
+<section id="references" class="refs">
+<h2>References</h2>
+<ol>
+<li>F. Jelinek, R. L. Mercer, L. R. Bahl, J. K. Baker. Perplexity: a measure of the difficulty of speech recognition tasks. <em>Journal of the Acoustical Society of America</em> 62, 1977. <a href="https://doi.org/10.1121/1.2016299">doi:10.1121/1.2016299</a>.</li>
+<li>C. E. Shannon. Prediction and Entropy of Printed English. <em>Bell System Technical Journal</em>, 1951.</li>
+<li>D. Jurafsky, J. H. Martin. <a href="https://web.stanford.edu/~jurafsky/slp3/">Speech and Language Processing</a>, 3rd edition draft, chapter 3.</li>
+<li>A. Radford et al. <a href="https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf">Language Models are Unsupervised Multitask Learners</a> (GPT-2). 2019.</li>
+<li>G. Wenzek et al. <a href="https://arxiv.org/abs/1911.00359">CCNet: Extracting High Quality Monolingual Datasets from Web Crawl Data</a>. LREC 2020.</li>
+<li>Hugging Face. <a href="https://huggingface.co/docs/transformers/perplexity">Perplexity of fixed-length models</a>.</li>
+<li>A. Karpathy. <a href="https://github.com/karpathy/makemore">makemore</a>: the names dataset (MIT licence). Kannada text from FLORES-200 via the Belebele benchmark (CC BY-SA 4.0).</li>
+</ol>
+</section>
+
+<nav class="series-nav" aria-label="Series"><a class="prev" href="/blog/information/"><span>← Previous</span>Basics: Information, Entropy and Cross-Entropy</a><a class="next" href="/blog/likelihood/"><span>Next →</span>Basics: Likelihood and Loss Functions</a></nav>
+</article>
+</div>
+</main>
+<footer class="footer"><div class="wrap">
+<span>© 2026 Somshekar M · Static site, no trackers.</span>
+<span class="links"><a href="https://github.com/somshekar632000">GitHub</a><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a><a href="https://medium.com/@somshekarm241">Medium</a><a href="/feed.xml">RSS</a></span>
+</div></footer>
+</body></html>

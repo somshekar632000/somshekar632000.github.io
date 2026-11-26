@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basics: Likelihood and Loss Functions · Rank Zero</title>
+<meta name="description" content="A model is a recipe with numbers in it, and somebody has to choose the numbers. The answer that has held up for a century is: choose the ones under which the data you actually saw is least surprising. This post builds that idea, maximum likelihood, from a single coin, shows why it turns into the cross-entropy loss and why counting is its exact answer for the bigram model, and then asks why not some other score. Accuracy, absolute error and squared error each fail in a way you can see.">
+<meta name="author" content="Somshekar M">
+<link rel="canonical" href="https://somshekar632000.github.io/blog/likelihood/">
+<meta property="og:title" content="Basics: Likelihood and Loss Functions · Rank Zero">
+<meta property="og:description" content="A model is a recipe with numbers in it, and somebody has to choose the numbers. The answer that has held up for a century is: choose the ones under which the data you actually saw is least surprising. This post builds that idea, maximum likelihood, from a single coin, shows why it turns into the cross-entropy loss and why counting is its exact answer for the bigram model, and then asks why not some other score. Accuracy, absolute error and squared error each fail in a way you can see.">
+<meta property="og:url" content="https://somshekar632000.github.io/blog/likelihood/">
+<link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="/assets/js/site.js"></script>
+</head>
+<body>
+<header class="nav"><div class="nav-inner">
+<a class="nav-logo" href="/"><span class="dot"></span>somshekar<span class="rank">@rank0</span></a>
+<button class="nav-menu" type="button" aria-label="Menu">☰</button>
+<ul class="nav-links">
+<li><a href="/">Home</a></li><li><a href="/blog/" class="on">Rank Zero</a></li><li><a href="/#projects">Projects</a></li>
+<li><a href="https://github.com/somshekar632000">GitHub</a></li><li><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a></li>
+<li><button class="theme-btn" type="button" aria-label="Toggle light and dark theme">☀</button></li>
+</ul></div></header>
+<script defer src="/assets/js/fig.js"></script><script defer src="/assets/js/figures/likelihood.js"></script>
+<main>
+<header class="article-head" style="--c: var(--text-2)"><div class="wrap">
+<p class="eyebrow"><a href="/blog/#basics">Basics · 04</a></p>
+<h1>Basics: Likelihood and Loss Functions</h1>
+<p class="dek">A model is a recipe with numbers in it, and somebody has to choose the numbers. The answer that has held up for a century is: choose the ones under which the data you actually saw is least surprising. This post builds that idea, maximum likelihood, from a single coin, shows why it turns into the cross-entropy loss and why counting is its exact answer for the bigram model, and then asks why not some other score. Accuracy, absolute error and squared error each fail in a way you can see.</p>
+<div class="meta"><span>Somshekar M</span><span>Published <time datetime="2026-11-26">November 26, 2026</time></span><span>37 min read</span></div>
+<div class="tag-row" style="margin-top:12px"><span class="tag">Basics</span><span class="tag">Likelihood</span><span class="tag">Loss functions</span><span class="tag">Maximum likelihood</span><span class="tag">Cross-entropy</span></div>
+
+</div></header>
+<div class="article-layout" style="--c: var(--text-2)">
+<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol><li><a href="#likelihood">Probability looks forward, likelihood looks back</a></li><li><a href="#log">Why we take logarithms, again</a></li><li><a href="#counting">Counting is the best a table can do</a></li><li><a href="#loss">From likelihood to a loss function</a></li><li><a href="#proper">Why not accuracy, or a distance?</a></li><li><a href="#confusions">Ways to fool yourself</a></li><li><a href="#ahead">Looking ahead</a></li><li><a href="#takeaways">Key takeaways</a></li><li><a href="#questions">Questions</a></li><li><a href="#learn-more">Learn more</a></li><li><a href="#references">References</a></li></ol></nav>
+<article class="prose">
+
+
+<section id="start">
+<p>The last three posts built a way to score a model: how surprised it is by real data (cross-entropy), how that reads as a die (perplexity), and why only text it has never seen counts. Scoring is half the job. The other half is the reason a model has a score in the first place: a model is a recipe with numbers in it, and somebody has to choose the numbers.</p>
+<p>A coin that lands heads with chance \(\theta\) has one number. The bigram table of the names has up to 27 × 27 = 729. A modern language model has billions. All of them have to come from somewhere, and "choose the numbers under which the data you saw is least surprising" is an answer that is both simple and, as the second half of this post shows, hard to replace. It is called <strong>maximum likelihood</strong>, and its everyday face is the <strong>loss</strong>: the number that, with luck, falls in every training log.</p>
+<p>Then a second question, which is where a lot of beginners get stuck: why this score and not another? Accuracy is simpler to explain. Squared error is what most people reach for first. Both can be shown, with a live figure each, to ask for the wrong thing.</p>
+<div class="callout start"><span class="label">before you start</span>
+<p><strong>You should know:</strong> probability, independence, the chain rule, counting to estimate probabilities, add-one smoothing and underflow (<a href="/blog/probability/">Basics: Probability</a>); surprise, entropy, cross-entropy, KL divergence and Gibbs' inequality (<a href="/blog/information/">Basics: Information</a>); perplexity and held-out data (<a href="/blog/perplexity/">Basics: Perplexity</a>).</p>
+<p><strong>You will learn:</strong> what a parameter is; likelihood, and how it differs from probability; maximum likelihood; why logarithms are needed and how the negative log-likelihood becomes the cross-entropy and a KL divergence; why counting gives the best possible table, and why "best on the data" is not "best"; what a loss function is, what a one-hot target is, and how to read a loss in nats and bits; why a model should start at a known loss; what a proper scoring rule is and why accuracy and absolute error fail the test; why log loss charges unboundedly for confident mistakes; and the averaging mistake that has crept into real training code.</p>
+<p><strong>How to read the figures:</strong> each is a narrated animation. Use <b>Next</b>, the arrow keys or <b>Play</b>; afterwards the controls are yours. Some figures also let you drag directly on the plot.</p>
+</div>
+<div class="callout insight"><span class="label">the whole post in one paragraph</span>
+<p>The likelihood of a model's numbers is the probability the model gave to the data you actually saw, read as a function of those numbers. Maximum likelihood picks the numbers where it peaks. Because probabilities multiply and underflow, we take logarithms, flip the sign and average, and the result is exactly the cross-entropy from the information post: "maximise the likelihood", "minimise the negative log-likelihood", "minimise the cross-entropy" and "minimise the KL divergence from the data" are one instruction in four outfits, and that instruction is the <strong>loss</strong>. For a table of probabilities its answer is simply counting. The loss is log loss rather than accuracy or a distance because it is the one score that rewards honest probabilities, charges without limit for being confidently wrong, and does not depend on how the leftover probability was spread.</p>
+</div>
+</section>
+
+<section id="likelihood">
+<h2>Probability looks forward, likelihood looks back</h2>
+<p>Start with the smallest model there is: a coin that lands heads with probability \(\theta\) (the Greek letter theta; for now, just a name for "the coin's chance of heads"). A number like \(\theta\) that the model's behaviour depends on is called a <strong>parameter</strong>. Choosing a model of this kind means choosing \(\theta\).</p>
+<p>If somebody tells you \(\theta = 0.7\), you can answer questions about the future. How likely is a particular sequence of ten flips, say HHTHHHTHHT? Each head multiplies the chance by 0.7, each tail by 0.3 (independence, from the first post). With 7 heads and 3 tails the sequence has probability \(0.7^7 \times 0.3^3 = 0.0022\).</p>
+<p>Now turn the situation around. Nobody tells you \(\theta\). You are holding the ten flips, finished and fixed. The same formula still works, but the roles have swapped: the data is fixed and \(\theta\) is what varies. Read this way, the very same expression is called the <strong>likelihood</strong> of \(\theta\):</p>
+<div class="eq">\[L(\theta) = \theta^{\,h}\,(1-\theta)^{\,t}\]</div>
+<p class="eq-note">\(h\) is the number of heads and \(t\) the number of tails in the data we have. \(L(\theta)\) is the probability that a coin with chance \(\theta\) would produce exactly this sequence.</p>
+<p>Same formula, new question. <strong>Probability</strong> asks: given the model, how likely is the data? <strong>Likelihood</strong> asks: given the data, how well does each possible model explain it? In everyday English the two words are close to synonyms. In statistics they are not, and the figure shows where they part ways.</p>
+<figure class="fig wide" data-fig="ll-coin">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<button class="fbtn" type="button" data-action="head">+ head</button>
+<button class="fbtn" type="button" data-action="tail">+ tail</button>
+<button class="fbtn" type="button" data-action="flip10">flip 10 more (a 70% coin)</button>
+<button class="fbtn" type="button" data-action="reset">reset</button>
+<div class="seg" data-param="view"><button type="button" data-value="lik" class="on">likelihood</button><button type="button" data-value="log">log₂ likelihood</button></div>
+<label class="ctl">pretend flips k <input type="range" data-param="k" min="0" max="5" step="1" value="0" data-format="int"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 1</span>The likelihood of every possible bias \(\theta\) for one fixed set of flips. The red dot is a candidate \(\theta\): drag it along the curve and the panel shows the exact likelihood, what a computer gets by multiplying the flips directly, and the same number as a logarithm. The buttons add flips; the switch morphs the curve to logarithmic scale; the pretend flips are explained in the section on zeros below.</figcaption>
+</figure>
+<p>Three things to take from the figure.</p>
+<ul>
+<li><strong>The peak is the fraction of heads.</strong> Choosing the \(\theta\) at the peak of the likelihood is called <strong>maximum likelihood estimation</strong>. The method in its modern form was worked out by Ronald Fisher between 1912 and 1922. Here its answer agrees with common sense: 7 of the 10 flips were heads, so say 0.7. Later we will meet cases where the answer is less obvious, and where this simple recipe is nonetheless the one still being used.</li>
+<li><strong>The likelihood curve is not a probability distribution over \(\theta\).</strong> Its heights are probabilities of the same data under different coins, and nothing makes them add up to 1. The area under this curve, between \(\theta = 0\) and 1, is 0.00076, not 1. The curve says how well each \(\theta\) explains the data, not how probable each \(\theta\) is. To get that you would need Bayes' rule (the first post) and a belief about \(\theta\) held before the data.</li>
+<li><strong>The exact sequence versus "7 heads out of 10".</strong> There are 120 orderings of 7 heads among 10 flips, so "7 heads in any order" is 120 times as likely as one particular ordering (0.267 at \(\theta = 0.7\)). That factor does not depend on \(\theta\), so it shifts the whole curve up and moves the peak nowhere.</li>
+</ul>
+<p>A computer does not need calculus to find the peak. It can try a hundred candidates and keep the best:</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="n">h</span><span class="p">,</span> <span class="n">t</span> <span class="o">=</span> <span class="mi">7</span><span class="p">,</span> <span class="mi">3</span>                                   <span class="c1"># 7 heads, 3 tails</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">likelihood</span><span class="p">(</span><span class="n">theta</span><span class="p">):</span>
+    <span class="k">return</span> <span class="n">theta</span><span class="o">**</span><span class="n">h</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">theta</span><span class="p">)</span><span class="o">**</span><span class="n">t</span>          <span class="c1"># probability of this exact sequence</span>
+<span class="n">grid</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="o">/</span> <span class="mi">100</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">100</span><span class="p">)]</span>       <span class="c1"># candidate values 0.01, 0.02, ... 0.99</span>
+<span class="n">best</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">grid</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">likelihood</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">likelihood</span><span class="p">(</span><span class="n">best</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">likelihood</span><span class="p">(</span><span class="mf">0.5</span><span class="p">),</span> <span class="n">likelihood</span><span class="p">(</span><span class="mf">0.9</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">0.7 0.0022235661
+0.0009765625 0.0004782968999999998</div>
+</section>
+
+<section id="log">
+<h2>Why we take logarithms, again</h2>
+<p>Real data is not ten flips. The names have 228,146 symbols, and under the bigram model the likelihood of the whole dataset is the product of 228,146 probabilities (the chain rule from the first post: each factor is the probability of a letter given the one before it). That product is about \(10^{-243{,}150}\): a decimal point, then 243,149 zeros, then the first digit. The smallest numbers a 64-bit floating point number can represent are around \(10^{-308}\) (with reduced precision down to about \(5 \times 10^{-324}\)); anything smaller becomes 0. Ten thousand coin flips are already enough to see it happen.</p>
+<figure class="fig wide" data-fig="ll-data">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<button class="fbtn" type="button" data-action="x10">× 10 the data</button>
+<button class="fbtn" type="button" data-action="flip10">flip 10 more (a 70% coin)</button>
+<button class="fbtn" type="button" data-action="reset">reset</button>
+<div class="seg" data-param="view"><button type="button" data-value="lik" class="on">likelihood</button><button type="button" data-value="log">log₂ likelihood</button></div>
+<label class="ctl">pretend flips k <input type="range" data-param="k" min="0" max="5" step="1" value="0" data-format="int"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 2</span>The same likelihood curve with more and more flips of the same proportion. In the likelihood view the curve is drawn relative to its own peak; in the log view it is drawn in bits, relative to the best possible \(\theta\), with the real values on the axis. The panel on the right shows what multiplying the flips directly gives: it hits zero long before the logarithm has any trouble.</figcaption>
+</figure>
+<p>The cure is the one from the first two posts: work with logarithms. The logarithm of a product is a sum of logarithms, so the likelihood of independent observations becomes a sum of terms, each of which is minus a surprise.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="n">flips</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">*</span> <span class="mi">7000</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">3000</span>                    <span class="c1"># 7,000 heads and 3,000 tails</span>
+<span class="n">theta</span> <span class="o">=</span> <span class="mf">0.7</span>
+<span class="n">product</span> <span class="o">=</span> <span class="mf">1.0</span>
+<span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">flips</span><span class="p">:</span>
+    <span class="n">product</span> <span class="o">*=</span> <span class="n">theta</span> <span class="k">if</span> <span class="n">x</span> <span class="k">else</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">theta</span>           <span class="c1"># multiply the probabilities one by one</span>
+<span class="n">log_sum</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">theta</span> <span class="k">if</span> <span class="n">x</span> <span class="k">else</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">theta</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">flips</span><span class="p">)</span>   <span class="c1"># or add their logarithms</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">product</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">log_sum</span><span class="p">,</span> <span class="o">-</span><span class="n">log_sum</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">flips</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">0.0
+-8812.908992307983
+0.8812908992307983</div>
+<p>The product is exactly 0. The sum is an ordinary number, and dividing it by the 10,000 flips gives 0.8813 bits per flip, which is the entropy of a coin that lands heads 70% of the time. This is no coincidence: a model whose \(\theta\) equals the true chance pays, on average, the entropy.</p>
+<p>Two more steps reach the loss. Flip the sign, so that "more likely" becomes "smaller number": minus the log-likelihood is the total surprise of the data, the number of bits needed to write it down using the model's code. For the names under the bigram model that is 807,727 bits. Divide by the number of symbols: 3.54 bits per symbol, the cross-entropy of the information post. We have been computing the maximum-likelihood objective since then without calling it that.</p>
+<div class="eq">\[\text{likelihood} = \prod_{i=1}^{T} q(x_i) \qquad\qquad \text{average NLL} = -\frac{1}{T}\sum_{i=1}^{T} \log q(x_i)\]</div>
+<div class="eq">\[\text{average NLL} \;=\; H(\hat p,\, q) \;=\; H(\hat p) \,+\, D_{\mathrm{KL}}(\hat p \,\|\, q)\]</div>
+<p class="eq-note">\(T\) is the number of observations in the data, \(x_i\) the \(i\)-th of them, and \(q(x_i)\) the probability the model gave it. NLL stands for <strong>negative log-likelihood</strong>. \(\hat p\) (read "p hat") is the data's own distribution: the fraction of the data equal to each outcome, which is the counts from the first post divided by \(T\). The two equal signs are explained below.</p>
+<p>The first equal sign is a regrouping. If outcome \(x\) occurs \(n_x\) times, the sum contains \(n_x\) copies of \(\log q(x)\), so the average equals \(\sum_x \hat p(x)\,(-\log q(x))\) with \(\hat p(x) = n_x/T\). That is the definition of the cross-entropy of the information post, with the data's own fractions playing the part of the truth. The second equal sign is the identity from that post, cross-entropy = entropy + KL divergence. The term \(H(\hat p)\) belongs to the data alone: no choice of model can change it. So lowering the cross-entropy and lowering the KL divergence are the same job.</p>
+<div class="table-wrap"><table>
+<tr><th>Five ways to say it</th><th>What it asks for</th></tr>
+<tr><td>Maximise the likelihood</td><td>make the data as probable as possible under the model</td></tr>
+<tr><td>Maximise the log-likelihood</td><td>the same, in a form a computer can hold</td></tr>
+<tr><td>Minimise the negative log-likelihood (NLL)</td><td>the same, turned into something to minimise: this is what libraries call the loss</td></tr>
+<tr><td>Minimise the cross-entropy \(H(\hat p, q)\)</td><td>the same, per observation, measured in bits or nats</td></tr>
+<tr><td>Minimise \(D_{\mathrm{KL}}(\hat p \,\|\, q)\)</td><td>the same, because \(H(\hat p)\) does not depend on the model</td></tr>
+</table></div>
+<h3>A worked example: the loss of one name</h3>
+<p>Take the name <em>emma</em>, with "end" marking the end, and the bigram model built from the 32,033 names. Each pair of neighbouring symbols contributes one factor:</p>
+<div class="table-wrap"><table>
+<tr><th>pair</th><th>probability the model gives</th><th>surprise: \(-\log_2 q\)</th></tr>
+<tr><td>start → e</td><td class="num">4.78%</td><td class="num">4.39 bits</td></tr>
+<tr><td>e → m</td><td class="num">3.77%</td><td class="num">4.73 bits</td></tr>
+<tr><td>m → m</td><td class="num">2.53%</td><td class="num">5.31 bits</td></tr>
+<tr><td>m → a</td><td class="num">38.99%</td><td class="num">1.36 bits</td></tr>
+<tr><td>a → end</td><td class="num">19.60%</td><td class="num">2.35 bits</td></tr>
+<tr><td><strong>whole name</strong></td><td class="num">product: \(3.5 \times 10^{-6}\)</td><td class="num"><strong>sum: 18.13 bits</strong> = 12.57 nats</td></tr>
+</table></div>
+<p>The rows are rounded, so they add up to 18.14; the exact sum is 18.133. The name has probability about one in 288,000 under the model, or equivalently costs 18.13 bits. Over its five pairs that is 3.63 bits per symbol, close to the dataset average of 3.54. The name <em>somshekar</em>, which got probability 0 from the full-history counting of the first post, gets \(3.2 \times 10^{-13}\) from the bigram model: 41.5 bits over ten pairs, or 4.15 per symbol. Quite surprising, because m → s (0.5%) and e → k (0.9%) are rare, but not impossible, and that is the whole difference between a model that can be scored and one that cannot.</p>
+</section>
+
+<section id="counting">
+<h2>Counting is the best a table can do</h2>
+<p>In the earlier posts the bigram model was built by counting: the probability of \(b\) after \(a\) is the number of times \(b\) followed \(a\), divided by the number of times \(a\) appeared. That looked like a reasonable recipe. It is more than reasonable: it is the exact answer to the question "which table makes the names least surprising?" Figure 3 tests the claim on real data, with a nudge that you control.</p>
+<figure class="fig wide" data-fig="ll-count">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<label class="ctl"><select style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px" aria-label="which row of the table"></select></label>
+<label class="ctl">move probability from the top outcome to the runner-up (points) <input type="range" data-param="shift" min="-5" max="5" step="0.1" value="0" data-format="fixed:1"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 3</span>One row of the bigram table, estimated from the real data. Blue bars: the counted probabilities. Orange outline: your nudged table, with some probability moved between the two most common outcomes. The curve below (or to the right) is the number of extra bits needed to write down every case in this row with your table instead of the counted one, and the dot is where you are on it. The counted table, at 0, is the bottom of the bowl in every row you pick.</figcaption>
+</figure>
+<p>Here is why this holds for every row of every table. Fix a context, say "the letter after a". It occurred \(N\) times. Suppose the table gives the next-symbol probabilities \(q\). The cost of writing down those \(N\) cases with that table is \(N \cdot H(\hat p, q)\) bits, where \(\hat p\) holds the observed fractions. Gibbs' inequality, from the information post, says the cross-entropy can never be below the entropy, and equals it only when the two distributions are the same:</p>
+<div class="eq">\[N \cdot H(\hat p,\, q) \;\geq\; N \cdot H(\hat p), \qquad \text{with equality only when } q = \hat p.\]</div>
+<p>So no table beats the counted one, and only the counted one ties with itself. The rows do not interact, since each row's probabilities are chosen separately, so the table made of counted rows is the unique maximum-likelihood table. The bowl in Figure 3 is Gibbs' inequality drawn on real data: move any probability anywhere and the data gets less likely, by a lot. One percentage point from "end" to "n" after the letter a makes the names about \(10^{8}\) times less likely.</p>
+<p>The same argument ranks the three models of the information post, each of which is the best of its kind: the uniform model (nothing to choose), letter frequencies (one row to count), the bigram (27 rows). The names are \(2^{121{,}360} \approx 10^{36{,}533}\) times more likely under the bigram model than under the letter-frequency model. That is what 0.53 bits saved per symbol looks like when you multiply over 228,146 symbols.</p>
+<h3>Best on the data is not the same as best</h3>
+<p>There is a catch hiding in the word "best". Maximum likelihood on the training data has no reason to stop anywhere sensible. Suppose the model is allowed to be <em>any</em> distribution over whole names. The same Gibbs argument says the maximum-likelihood one is the empirical distribution of the names themselves: each name gets the fraction of the dataset it makes up. It costs 14.8 bits per name. The bigram model costs 25.2 bits per name, so on its training data the memoriser wins by 10 bits per name. And it gives probability 0 to every name not on the list, which means an infinite perplexity on any held-out name. Figure 4 of the perplexity post showed the same thing with longer and longer contexts: training perplexity keeps falling while held-out perplexity turns around.</p>
+<p>So maximum likelihood is never "pick the best of all possible models". It is "pick the best model <em>in a family chosen in advance</em>", and the family decides whether the answer generalises. Context length, the number of parameters, and later the size and shape of a neural network are all choices of family. Maximum likelihood does the fitting; the choice of family, checked on held-out data, does the learning.</p>
+<h3>When the peak sits at the edge</h3>
+<p>The same problem appears in miniature in the smallest case. Three flips, all heads: the likelihood \(\theta^3\) is highest at \(\theta = 1\), and maximum likelihood concludes that tails can never happen.</p>
+<figure class="fig wide" data-fig="ll-smooth">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<button class="fbtn" type="button" data-action="head">+ head</button>
+<button class="fbtn" type="button" data-action="tail">+ tail</button>
+<button class="fbtn" type="button" data-action="x10">× 10 the data</button>
+<button class="fbtn" type="button" data-action="reset">reset</button>
+<div class="seg" data-param="view"><button type="button" data-value="lik" class="on">likelihood</button><button type="button" data-value="log">log₂ likelihood</button></div>
+<label class="ctl">pretend flips k <input type="range" data-param="k" min="0" max="5" step="1" value="0" data-format="int"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 4</span>Solid: the likelihood of the real flips. Dashed: the likelihood after adding \(k\) pretend heads and \(k\) pretend tails, whose peak is at \((h+k)/(n+2k)\). Try three heads with \(k = 1\), then add flips and watch the two peaks come together.</figcaption>
+</figure>
+<p>The fix from the first post was add-one smoothing: pretend every outcome was seen once more than it really was. Seen from the likelihood, those pretend flips multiply the curve by a bump, \(\theta^k (1-\theta)^k\), a mild preference for \(\theta\) near 0.5 that real data can overrule. In Bayes' terms (the first post), the bump is a <strong>prior</strong>, a belief held before seeing data, and the product of prior and likelihood is, up to a scaling constant, the <strong>posterior</strong>. Smoothing is therefore not a patch on top of maximum likelihood. It is a slightly different objective, and the way to choose its strength \(k\) is the way the perplexity post chose the context length: whichever value gives the best held-out score.</p>
+</section>
+
+<section id="loss">
+<h2>From likelihood to a loss function</h2>
+<p>A <strong>loss function</strong> (also called a cost, an objective or an error) is a number computed from a model and some data that is small when the model is good and large when it is bad. Training a model means searching for the numbers inside it that make the loss as small as possible. How the search works is a later post; here we only need to know what it is searching for. For maximum likelihood the loss is the average negative log-likelihood: for each observation, the surprise \(-\log q(x_i)\) of what happened, averaged over the data.</p>
+<p>Two practical points about that definition.</p>
+<p><strong>Units.</strong> The posts so far used logarithms to the base 2, so surprise was in bits. Almost every machine learning library uses the natural logarithm, so its loss is in <strong>nats</strong>. One nat is \(1/\ln 2 = 1.4427\) bits, and the conversion is a plain multiplication. Perplexity does not care: \(e^{\text{loss in nats}} = 2^{\text{loss in bits}}\).</p>
+<p><strong>The target.</strong> The data does not say "the next letter has this distribution". It says "the next letter was <em>n</em>". In the language of cross-entropy, \(H(p, q) = -\sum_x p(x) \log q(x)\), the data offers a distribution \(p\) that puts probability 1 on the outcome that happened and 0 on everything else. Such a distribution is called a <strong>one-hot</strong> target: one position holds a 1, and the others hold 0. Every term of the sum except one vanishes, so the loss for one observation is just \(-\log q(\text{what happened})\). Nothing else the model said matters directly. It matters only indirectly, because probabilities add up to 1, so every bit of probability spent elsewhere is taken from the truth.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="n">q</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">]</span>          <span class="c1"># the model's probabilities for three possible outcomes</span>
+<span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>                <span class="c1"># what happened: outcome number 1 (a one-hot target)</span>
+<span class="n">ce</span> <span class="o">=</span> <span class="o">-</span><span class="nb">sum</span><span class="p">(</span><span class="n">t</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">t</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="k">if</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span>   <span class="c1"># cross-entropy of the target against the model</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">ce</span><span class="p">,</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">q</span><span class="p">[</span><span class="mi">1</span><span class="p">]))</span>   <span class="c1"># identical: only the true outcome's term survives</span>
+</code></pre></div>
+<div class="outbox">0.5108256237659907 0.5108256237659907</div>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>The target does not have to be one-hot.</strong> Nothing in the formula forces all the target's probability onto the observed outcome. <em>Label smoothing</em> takes a small amount \(\varepsilon\) of it away and shares it among the other outcomes: one common way, for three outcomes and \(\varepsilon = 0.1\), turns the target (1, 0, 0) into (0.9, 0.05, 0.05). The loss is the same cross-entropy, but its minimum is no longer 0. It is the entropy of the softened target, 0.394 nats (0.569 bits), reached by a model that predicts exactly that target. The paper that introduced the Transformer (the architecture behind today's language models) trained with a label smoothing value of 0.1 and reports: "This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score" (BLEU is a score for the quality of machine translations). It is a clean example of what the CCNet filter showed in the perplexity post: the number that is minimised and the number that is cared about can pull apart.</p>
+</div>
+<h3>Reading a loss number</h3>
+<p>A loss is only as useful as your ability to read it. Figure 5 is a ruler: where each of the models of the names sits, and what a given loss means in other units.</p>
+<figure class="fig wide" data-fig="ll-units">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">loss (nats) <input type="range" data-param="L" min="0" max="6" step="0.01" value="3.2958" data-format="fixed:2"><output></output></label>
+<label class="ctl">improvement (nats) <input type="range" data-param="d" min="0" max="1" step="0.01" value="0.1" data-format="fixed:2"><output></output></label>
+<div class="seg" data-param="len"><button type="button" data-value="100">100 symbols</button><button type="button" data-value="1000" class="on">1,000</button><button type="button" data-value="10000">10,000</button></div>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 5</span>A ruler for loss values, in nats, with the models of the names marked on it. The red dot is a loss you choose. The cards translate it: bits, perplexity, the probability the model typically gave to the truth, the probability of a text of the chosen length, and what an improvement of the chosen size buys on that text.</figcaption>
+</figure>
+<p>Three readings are worth memorising.</p>
+<ul>
+<li><strong>\(e^{-\text{loss}}\) is the typical probability the model gave to the truth.</strong> It is the geometric mean from the perplexity post, which is one over the perplexity. A loss of 2.45 nats means the model typically gave the right next letter about 8.6%.</li>
+<li><strong>Small differences are large.</strong> Going from 3.0 to 2.9 nats looks like a 3% improvement. In perplexity it is 20.1 to 18.2, 9.5% fewer effective choices, and on a 1,000-symbol text the better model finds the text \(e^{100} \approx 10^{43}\) times more probable.</li>
+<li><strong>A fresh model has a known loss.</strong> A model that knows nothing gives every one of \(V\) options probability \(1/V\), so its loss is \(\ln V\): 3.30 nats for the 27 symbols of the names. A model that starts training from a loss far above \(\ln V\) is confidently wrong from the start, which is a bug or a bad setup; one that starts far below it has been given the answer somehow. Andrej Karpathy lists this among the first checks in his recipe for training neural networks: "verify loss @ init. Verify that your loss starts at the correct loss value", which for \(n\) equally likely classes is \(-\log(1/n)\).</li>
+</ul>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>Which average?</strong> A training batch holds sequences of different lengths, so "the average loss" can mean two things. One is to add up the loss of every token and divide by the number of tokens. The other is to average within each sequence first and then average those averages.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="n">losses_a</span> <span class="o">=</span> <span class="p">[</span><span class="mf">4.0</span><span class="p">,</span> <span class="mf">4.0</span><span class="p">]</span>                       <span class="c1"># a short sequence: 2 tokens, average loss 4.0</span>
+<span class="n">losses_b</span> <span class="o">=</span> <span class="p">[</span><span class="mf">1.0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">8</span>                        <span class="c1"># a long sequence: 8 tokens, average loss 1.0</span>
+<span class="n">mean_of_means</span> <span class="o">=</span> <span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">losses_a</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">losses_b</span><span class="p">)</span> <span class="o">/</span> <span class="mi">8</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span>
+<span class="n">token_mean</span> <span class="o">=</span> <span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">losses_a</span><span class="p">)</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span><span class="n">losses_b</span><span class="p">))</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">+</span> <span class="mi">8</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">mean_of_means</span><span class="p">,</span> <span class="n">token_mean</span><span class="p">)</span>
+</code></pre></div>
+<div class="outbox">2.5 1.6</div>
+<p>The second number, 1.6, is the maximum-likelihood objective: every token is one observation. The first counts each token of the short sequence four times as heavily as a token of the long one. This is not a hypothetical. When a batch is too big to process at once and is split into smaller pieces whose results are combined afterwards, each piece reports its own mean, and combining them wrongly gives the first number. Hugging Face found its Trainer doing exactly that and wrote: "for gradient accumulation across token-level tasks like causal LM training [training a model to predict the next piece of text], the correct loss should be computed by the total loss across all batches in a gradient accumulation step divided by the total number of all non padding tokens in those batches. This is not the same as the average of the per-batch loss values." (Padding is the filler added to short sequences so that a batch is a neat rectangle; filler must not count as data. Gradient accumulation gets its own post later in the series.)</p>
+</div>
+</section>
+
+<section id="proper">
+<h2>Why not accuracy, or a distance?</h2>
+<p>Cross-entropy is the loss that maximum likelihood produces. But a loss is only a score, and there are other scores: the fraction of predictions that were wrong, the distance between the probability a model announced and what happened, the squared distance. If you have not seen the argument, "because it comes from maximum likelihood" sounds like an appeal to tradition. Here is a test that does not rely on tradition.</p>
+<p>A forecaster announces a probability \(q\) that the coin will land heads. Then the coin is flipped (1 for heads, 0 for tails) and we charge the forecaster a loss. If the coin's true chance of heads is \(p\), the forecaster who knows it should lose the least, on average, by announcing \(q = p\). A loss with that property makes <strong>honesty the best policy</strong>, and it is called a <strong>proper scoring rule</strong>. If honesty is the <em>only</em> best policy, the rule is <em>strictly</em> proper. A loss that is not proper teaches a model to distort its probabilities, which defeats the purpose of training a model that outputs probabilities.</p>
+<figure class="fig wide" data-fig="ls-proper">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">true chance of heads <input type="range" data-param="p" min="0.05" max="0.95" step="0.01" value="0.7" data-format="fixed:2"><output></output></label>
+<button class="fbtn" type="button" data-action="all">show all four</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 6</span>Four losses, one coin. In each panel the horizontal axis is the probability \(q\) the forecaster announces for heads, and the vertical axis is the expected loss over the coin's randomness. The dashed line is the truth \(p\), the ring is the expected loss of announcing the truth, and the thick bar on the axis marks every announcement that achieves the lowest expected loss. Drag the slider to change the coin.</figcaption>
+</figure>
+<p>The same four losses as numbers, for \(p = 0.7\):</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="n">p</span> <span class="o">=</span> <span class="mf">0.7</span>                                                  <span class="c1"># the coin's true chance of heads</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">expected</span><span class="p">(</span><span class="n">loss</span><span class="p">,</span> <span class="n">q</span><span class="p">):</span>                                   <span class="c1"># average loss over the coin's randomness</span>
+    <span class="k">return</span> <span class="n">p</span> <span class="o">*</span> <span class="n">loss</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">)</span> <span class="o">*</span> <span class="n">loss</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">q</span><span class="p">)</span>         <span class="c1"># heads (1) with chance p, tails (0) otherwise</span>
+<span class="n">accuracy</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">y</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="nb">float</span><span class="p">((</span><span class="n">q</span> <span class="o">&gt;</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">bool</span><span class="p">(</span><span class="n">y</span><span class="p">))</span>      <span class="c1"># 1 if the forecast was on the wrong side of 0.5</span>
+<span class="n">absolute</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">y</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="nb">abs</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">q</span><span class="p">)</span>
+<span class="n">squared</span>  <span class="o">=</span> <span class="k">lambda</span> <span class="n">y</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">q</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+<span class="n">log_loss</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">y</span><span class="p">,</span> <span class="n">q</span><span class="p">:</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">q</span> <span class="k">if</span> <span class="n">y</span> <span class="k">else</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">q</span><span class="p">)</span>    <span class="c1"># bits</span>
+<span class="k">for</span> <span class="n">q</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.6</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">,</span> <span class="mf">0.99</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="o">*</span><span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">expected</span><span class="p">(</span><span class="n">f</span><span class="p">,</span> <span class="n">q</span><span class="p">),</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">(</span><span class="n">accuracy</span><span class="p">,</span> <span class="n">absolute</span><span class="p">,</span> <span class="n">squared</span><span class="p">,</span> <span class="n">log_loss</span><span class="p">)])</span>
+</code></pre></div>
+<div class="outbox">0.6 0.3 0.46 0.22 0.912
+0.7 0.3 0.42 0.21 0.881
+0.99 0.3 0.304 0.294 2.003</div>
+<p>The columns are accuracy, absolute error, squared error and log loss. Read down each one. The verdicts:</p>
+<ul>
+<li><strong>Accuracy</strong> costs 0.3 at 0.6, at 0.7 and at 0.99. It cannot tell an honest forecaster from a reckless one, so a model trained on it has no reason to produce well-calibrated probabilities. In the vocabulary above it is proper, but not strictly proper.</li>
+<li><strong>Absolute error</strong> keeps falling all the way to \(q = 1\). Its best policy is to claim certainty: 0.30 at \(q = 0.99\) is less than 0.42 for the honest 0.7. It rewards lying, and is not proper at all.</li>
+<li><strong>Squared error</strong>, proposed by Glenn Brier in 1950 for weather forecasts, has its minimum exactly at the truth. Strictly proper. (Brier's original sums the squared error over every outcome, which for two outcomes doubles the value; nothing changes about where the minimum is.)</li>
+<li><strong>Log loss</strong> also has its minimum exactly at the truth, at 0.881 bits, the entropy of the coin. Strictly proper.</li>
+</ul>
+<p>So squared error and log loss both pass the honesty test, and the question becomes why cross-entropy, not squared error, is the default for language models. Figure 7 shows the difference in what happens when a model is wrong.</p>
+<figure class="fig wide" data-fig="ls-price">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<button class="fbtn" type="button" data-action="0.5">p = 0.5</button>
+<button class="fbtn" type="button" data-action="0.25">p = 0.25</button>
+<button class="fbtn" type="button" data-action="0.1">p = 0.1</button>
+<button class="fbtn" type="button" data-action="0.01">p = 0.01</button>
+<button class="fbtn" type="button" data-action="0.9">p = 0.9</button>
+<button class="fbtn" type="button" data-action="0.99">p = 0.99</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 7</span>Loss as a function of the probability \(p\) the model gave to what actually happened. The table gives each loss at the marked point and how much it falls if the model gives the truth 0.01 more probability: how hard that loss pushes. Drag on the plot to move the point. The thick short lines are the slopes at the marked point.</figcaption>
+</figure>
+<p>Three differences matter, and each corresponds to something earlier in the series.</p>
+<ul>
+<li><strong>Log loss has no ceiling.</strong> Squared and absolute error stop at 1 however wrong the model is. Log loss goes to infinity as \(p\) goes to 0. That is the chain rule at work: a probability of 0 for something that happens makes the whole sequence impossible, so the cost should be infinite, and the log-likelihood is the only one of the four that says so.</li>
+<li><strong>Log loss pushes hardest where the model is most wrong.</strong> The figure's last column is how much the loss falls if the truth gains one hundredth of probability. At \(p = 0.01\), that is 1.00 bits for log loss and 0.020 for squared error. A scoring rule that is flat exactly where the mistakes are enormous tells the model almost nothing about how to improve.</li>
+<li><strong>Accuracy is flat almost everywhere.</strong> Between \(p = 0.01\) and \(p = 0.02\) it changes by exactly 0: no hint of which way is better. A procedure that improves a model by small steps needs a loss that changes when the model changes a little, which is why nobody trains directly on accuracy.</li>
+</ul>
+<p>Accuracy is often what we ultimately care about, so it is worth knowing how it relates to log loss. If the model's top choice is wrong, the true outcome had probability at most 1/2 (a rival got at least as much), so it cost at least \(\log_2 2 = 1\) bit. A correct top choice costs at least 0. Hence the log loss in bits is always at least as large as the 0/1 error: <strong>lowering log loss lowers the error rate</strong>. It is a smooth upper bound on the quantity we want to reduce, which is the definition of a <strong>surrogate loss</strong>.</p>
+<details class="deep"><summary>Is log loss the only choice? (going deeper)</summary><div class="body">
+<p>A scoring rule is called <strong>local</strong> if it depends on the forecast only through the probability given to the outcome that actually happened. That is exactly the one-hot picture of the previous section: log loss is local, because it only looks at \(-\log q(\text{truth})\). Squared error, in its full Brier form, is proper but not local: it also depends on how the remaining probability was spread over the wrong outcomes. A known result in the theory of scoring rules says that affine functions of the logarithmic rule (a rescaling and a shift of the log) are the only strictly proper local scoring rules when there are more than two outcomes. With two outcomes every rule is trivially local, which is why Figure 6 can show the two-outcome case without this distinction.</p>
+<p>This does not make squared error a poor score in general. For judging whether announced probabilities are well calibrated, as in Brier's weather forecasts, it is widely used. The narrower point is that a language model is trained and judged on one question, "how much probability did you give the thing that actually came next", and for that question the logarithm is the one honest answer that depends on nothing else. The standard reference for the whole family of scoring rules is Gneiting and Raftery (2007), listed below.</p>
+</div></details>
+<details class="deep"><summary>The PyTorch trap: <code>F.kl_div</code> (going deeper; you do not need this for the rest of the series)</summary><div class="body">
+<p>PyTorch is a widely used library for building and training models. In it, a <em>tensor</em> is simply a list or table of numbers that the library can do arithmetic on. It has a function, <code>F.kl_div</code>, that computes the KL divergence from the information post. Three things about it surprise nearly everybody the first time, and none of them raises an error. All numbers below were produced by running the code (PyTorch 2.14.1).</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.7</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">])</span>      <span class="c1"># the data's distribution</span>
+<span class="n">q</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">])</span>      <span class="c1"># the model's distribution</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">kl_div</span><span class="p">(</span><span class="n">q</span><span class="o">.</span><span class="n">log</span><span class="p">(),</span> <span class="n">p</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">))</span>   <span class="c1"># model first, as LOG-probabilities; data second, as probabilities</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">kl_div</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">log</span><span class="p">(),</span> <span class="n">q</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">))</span>   <span class="c1"># arguments swapped: a different quantity</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">kl_div</span><span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"sum"</span><span class="p">))</span>         <span class="c1"># forgot the log: a wrong number, and no error</span>
+</code></pre></div>
+<div class="outbox">tensor(0.0851)
+tensor(0.0920)
+tensor(-1.2318)</div>
+<p><strong>1. The order is reversed from the mathematics.</strong> The math is written \(D_{\mathrm{KL}}(p \,\|\, q)\), data first. The function takes the <em>model</em> first, as log-probabilities, and the data second, as plain probabilities. The first line above is \(D_{\mathrm{KL}}(p \,\|\, q)\) = 0.0851 nats. Swap the two arguments and you silently compute the other direction, \(D_{\mathrm{KL}}(q \,\|\, p)\) = 0.0920, which the information post showed can be a very different quantity.</p>
+<p><strong>2. The first argument must already be a logarithm.</strong> The documentation says the input is a tensor "in log-probabilities". Pass plain probabilities and you get a number, here a negative one (−1.2318), and a KL divergence can never be negative.</p>
+<p><strong>3. The default reduction is wrong for KL.</strong> Given a batch of 4 rows, each with the same \(p\) and \(q\):</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="n">P</span><span class="p">,</span> <span class="n">Q</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">q</span><span class="o">.</span><span class="n">repeat</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>                      <span class="c1"># a batch of 4 identical rows</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">kl_div</span><span class="p">(</span><span class="n">Q</span><span class="o">.</span><span class="n">log</span><span class="p">(),</span> <span class="n">P</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"mean"</span><span class="p">))</span>             <span class="c1"># the default</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">kl_div</span><span class="p">(</span><span class="n">Q</span><span class="o">.</span><span class="n">log</span><span class="p">(),</span> <span class="n">P</span><span class="p">,</span> <span class="n">reduction</span><span class="o">=</span><span class="s2">"batchmean"</span><span class="p">))</span>        <span class="c1"># what you meant</span>
+</code></pre></div>
+<div class="outbox">tensor(0.0284)
+tensor(0.0851)</div>
+<p>The default, <code>'mean'</code>, divides by the number of <em>elements</em> (12), not by the number of rows (4), so each row's true value of 0.0851 comes out as 0.0284, one third. The documentation's own warning reads: "<code>reduction</code> = <code>'mean'</code> doesn't return the true kl divergence value, please use <code>reduction</code> = <code>'batchmean'</code> which aligns with KL math definition."</p>
+<p>A related trap awaits in the next post: the loss function that plays the role of "cross-entropy" in PyTorch expects raw model scores, not probabilities, and given probabilities it returns a plausible but wrong number (0.7017, where the right answer for the same example is 0.2413).</p>
+</div></details>
+</section>
+
+<section id="confusions">
+<h2>Ways to fool yourself</h2>
+<ul>
+<li><strong>Reading the likelihood curve as a probability distribution over the parameter.</strong> It does not add up to 1 (here, 0.00076), and the peak is a best guess, not a probability.</li>
+<li><strong>Believing that maximising likelihood on the training data finds a good model.</strong> It finds the best model in the family you chose, on data it has already seen. The unrestricted version memorises. Check on held-out data.</li>
+<li><strong>Trusting a maximum-likelihood estimate from very little data.</strong> Three heads in three flips does not make tails impossible. A probability of exactly 0 for anything that could happen is an infinite loss waiting for its first tail.</li>
+<li><strong>Comparing losses in different units.</strong> Bits and nats differ by a factor of 1.44. Per symbol, per word and per byte differ by orders of magnitude, as the perplexity post showed. Say the unit every time.</li>
+<li><strong>Averaging the average.</strong> The mean of per-sequence means is not the per-token mean when sequences have different lengths, and the difference can be 2.5 versus 1.6.</li>
+<li><strong>Ignoring the starting loss.</strong> A loss that begins far from \(\ln V\) is information. Look at it before looking at anything else.</li>
+<li><strong>Using accuracy as the training signal, or reporting only accuracy.</strong> It is flat where it matters, and it hides whether the probabilities are honest.</li>
+<li><strong>Treating a falling loss as proof of a better model at the task.</strong> The loss measures how well the model predicts this data. As the label smoothing example showed, it can get worse while a different measure improves.</li>
+</ul>
+</section>
+
+<section id="ahead">
+<h2>Looking ahead</h2>
+<p>Several things in this post were left half-explained on purpose. The terms in bold are explained in later posts of the series.</p>
+<ul>
+<li><strong>Logits and softmax</strong> (next post). Real models do not output probabilities directly. They output raw scores, called logits, and a function called softmax turns the scores into probabilities that are positive and sum to 1. In PyTorch the usual cross-entropy function expects the raw scores and does the conversion itself; give it probabilities and it silently returns the wrong number.</li>
+<li><strong>Gradients and gradient descent.</strong> To improve a model you need to know how the loss changes when each of its numbers is nudged slightly. That rate of change is the <em>gradient</em>, and "nudge every number a little in the direction that lowers the loss" is gradient descent. Here the choice of loss matters a great deal. Take three options with raw scores −5, 5 and 0, where the first option is the right one, so the model gives it a probability of only 0.00005. By direct computation, the strength of the push on the scores from cross-entropy is 1.41, while from squared error on the probabilities it is 0.019, about 75 times weaker. Cross-entropy keeps pushing exactly when the model is confidently wrong; squared error on probabilities, as the surrogate figure hinted, goes quiet.</li>
+<li><strong>Batches.</strong> Models are trained on a few examples at a time, and the loss of a batch is an average of the examples in it. How the average is taken, how the batch size changes training, and what gradient accumulation is, are the subject of a later post.</li>
+<li><strong>Tokens.</strong> Real language models cut text into pieces called tokens, with vocabularies of tens of thousands of them. A model that starts out choosing among 50,257 equally likely pieces starts at a loss of \(\ln 50{,}257 = 10.82\) nats.</li>
+<li><strong>Regression and squared error.</strong> When the thing to predict is a number rather than a choice among options, squared error is what maximum likelihood becomes if you assume the errors are bell-shaped. So squared error is not a rival to the likelihood idea; it is the same idea for a different kind of data.</li>
+<li><strong>Generalisation.</strong> The gap between training loss and held-out loss, the tools to shrink it and the signals that it is growing, get their own post.</li>
+</ul>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<div class="callout insight"><span class="label">what to remember</span>
+<ul>
+<li>The likelihood of a parameter is the probability the model gave to the fixed data, read as a function of the parameter. It is not a probability distribution over the parameter.</li>
+<li>Maximum likelihood picks the parameter at the peak. For a coin it is the fraction of heads; for a table of probabilities it is the counts divided by the totals.</li>
+<li>Multiplying many probabilities underflows, so work with the log. Negating and averaging gives the cross-entropy of the data's own fractions: \(\text{average NLL} = H(\hat p, q) = H(\hat p) + D_{\mathrm{KL}}(\hat p \,\|\, q)\). Maximum likelihood, minimum NLL, minimum cross-entropy and minimum KL are one instruction.</li>
+<li>Gibbs' inequality is why counting is optimal. But unrestricted maximum likelihood memorises and gives 0 to the unseen, so the family of models and held-out data decide generalisation, and smoothing adds pretend counts to keep the peak off the edge.</li>
+<li>For a one-hot target the loss of one observation is \(-\log q(\text{truth})\). Average over tokens, not over per-sequence means. Libraries use nats; \(e^{\text{loss}}\) is the perplexity, and \(e^{-\text{loss}}\) the typical probability of the truth.</li>
+<li>A fresh model over \(V\) options should start near \(\ln V\).</li>
+<li>A proper scoring rule makes honesty the best policy. Accuracy ties between honest and reckless forecasts, absolute error rewards claiming certainty, squared error and log loss are strictly proper. Among rules that look only at the probability given to the truth, with three or more outcomes, log loss is the only strictly proper one.</li>
+<li>Log loss is unbounded for confident mistakes, pushes hardest where the model is most wrong, and bounds the error rate from above in bits.</li>
+</ul>
+</div>
+</section>
+
+<section id="questions" class="faq">
+<h2>Questions</h2>
+<details><summary>1. A coin gives H, H, T. What is the likelihood of \(\theta = 0.5\)? Of \(\theta = 2/3\)? Which is better supported?</summary><div><p>For \(\theta = 0.5\): \(0.5 \times 0.5 \times 0.5 = 0.125\). For \(\theta = 2/3\): \((2/3)^2 \times (1/3) = 4/27 = 0.148\). The second is better supported, as it should be: \(2/3\) is the fraction of heads and so the maximum-likelihood value.</p></div></details>
+<details><summary>2. What is the difference between probability and likelihood?</summary><div><p>They are the same formula read in two directions. Probability fixes the parameters and asks how likely each possible dataset is, so over all datasets it adds up to 1. Likelihood fixes the dataset and asks how well each possible parameter value explains it, and over all parameter values it need not add up to anything in particular.</p></div></details>
+<details><summary>3. Why do we maximise the log-likelihood instead of the likelihood?</summary><div><p>Three reasons. The likelihood of real data is a product of thousands or millions of numbers below 1 and underflows to 0 on a computer. The log turns the product into a sum, which is both safe and easy to add up over data. And since a logarithm never changes which of two positive numbers is larger, the parameter that maximises one maximises the other.</p></div></details>
+<details><summary>4. A model gave the three outcomes that happened the probabilities 0.5, 0.25 and 0.125. What are the total NLL in bits and nats, the average per outcome, and the perplexity?</summary><div><p>The surprises are 1, 2 and 3 bits, so the total NLL is 6 bits, which is \(6 \times 0.6931 = 4.159\) nats. The average is 2 bits, or 1.386 nats. The perplexity is \(2^2 = 4\), and also \(e^{1.386} = 4\).</p></div></details>
+<details><summary>5. A model over 27 symbols starts training at a loss of 3.3 nats. Is that suspicious? What if it had started at 12?</summary><div><p>3.3 is \(\ln 27 = 3.296\): exactly what a model that knows nothing should show, so it is fine. Starting at 12 would be far worse than guessing uniformly, which means the model is confidently wrong from the start (for instance a bad initialisation) or the loss is computed incorrectly. Starting well below 3.3 would be just as suspicious: the model should not know anything yet.</p></div></details>
+<details><summary>6. Show that the cross-entropy of a one-hot target against a model \(q\) equals \(-\log q(\text{truth})\).</summary><div><p>\(H(p, q) = -\sum_x p(x) \log q(x)\). With a one-hot target, \(p(x) = 1\) for the true outcome and 0 for all others, so every term is 0 except the true outcome's, which leaves \(-\log q(\text{truth})\).</p></div></details>
+<details><summary>7. In two sentences, why is the table of counted fractions the maximum-likelihood table?</summary><div><p>The cost of the data under a table is \(N\) times the cross-entropy of the observed fractions \(\hat p\) against the table \(q\), and by Gibbs' inequality that cross-entropy is at least \(H(\hat p)\), with equality only when \(q = \hat p\). So the counted table achieves the lowest possible cost and no other table does.</p></div></details>
+<details><summary>8. In Figure 6 with \(p = 0.7\), what does the forecaster lose, on average, under absolute error by announcing 0.7, and by announcing 1.0? What follows?</summary><div><p>At 0.7: \(0.7 \times 0.3 + 0.3 \times 0.7 = 0.42\). At 1.0: \(0.7 \times 0 + 0.3 \times 1 = 0.30\). Lying about being certain is cheaper than honesty, so absolute error is not a proper scoring rule, and a model trained with it on probabilities would be pushed towards 0s and 1s.</p></div></details>
+<details><summary>9. Why can't we improve a model by directly lowering the error rate, and what do we do instead? Show that log loss in bits bounds the error rate.</summary><div><p>The error rate is flat almost everywhere: nudging a probability slightly changes it either not at all or by a whole step, so it does not say which direction helps. We use log loss as a smooth surrogate. For the bound: if the model's top choice is wrong, a rival outcome has at least as much probability as the truth, so the truth has at most 1/2 and costs at least \(-\log_2(1/2) = 1\) bit; if the top choice is right, the cost is at least 0. So in bits, the log loss of every prediction is at least its 0/1 error.</p></div></details>
+<details><summary>10. Maximum likelihood minimises \(D_{\mathrm{KL}}(\hat p \,\|\, q)\). Using the forward/reverse discussion of the information post, which kind of mistake does that punish hardest?</summary><div><p>The forward divergence, with the data's distribution first, is an average over the data, so it is infinite if the model gives zero probability to anything the data contains and only mildly punishes probability the model wastes on things the data never shows. The model is therefore pushed to cover everything it has seen, even at the price of spreading probability too widely: it hedges rather than commits.</p></div></details>
+<details><summary>11. A batch holds a 2-token sequence with average loss 4.0 and an 8-token sequence with average loss 1.0. What is the correct batch loss, what does the mean of means give, and why does the difference matter?</summary><div><p>Every token is one observation, so the right value is the total loss over all tokens divided by the number of tokens: \((8 + 8)/10 = 1.6\). The mean of means gives \((4 + 1)/2 = 2.5\), which counts each token of the short sequence four times as heavily as a token of the long one, so training would pay disproportionate attention to short sequences and the reported loss would change depending on how a batch happened to be split.</p></div></details>
+<details><summary>12. With a label-smoothed target of (0.9, 0.05, 0.05), what is the lowest loss any model can reach, and what perplexity does that correspond to?</summary><div><p>The minimum of \(H(\text{target}, q)\) is the target's own entropy, reached when \(q\) equals the target: \(-(0.9 \ln 0.9 + 2 \times 0.05 \ln 0.05) = 0.394\) nats, or 0.569 bits. As a perplexity that is \(e^{0.394} = 1.48\). So with smoothing, a perplexity of 1 is unreachable by design, which is why the paper that introduced the Transformer says the technique "hurts perplexity".</p></div></details>
+<details><summary>13. Three flips, all heads, give a maximum-likelihood estimate of \(\theta = 1\). Name two fixes and say what each costs.</summary><div><p>First: add pretend counts (smoothing, a prior), which moves the estimate to \((h + k)/(n + 2k)\), here 0.8 for \(k = 1\). The cost is a deliberate bias towards 0.5 that fades as data grows, and a new setting \(k\) to choose, which should be chosen on held-out data. Second: collect more data, which fixes the problem at the source (Figure 4) but is not always possible. A third, in bigger models, is to restrict the family so that it cannot make such extreme claims, at the cost of fitting the training data less closely.</p></div></details>
+<details><summary>14. Unrestricted maximum likelihood on the training names yields a model that costs 14.8 bits per name where the bigram costs 25.2. Why is it still a poor model, and how would you detect that?</summary><div><p>It is the empirical distribution of the names, so it assigns probability 0 to every name that is not in the training list: any new name has infinite loss. You detect it by scoring held-out data, which no model has been fitted to. A model that is much better on the training data than on held-out data has memorised, as Figure 4 of the perplexity post shows for long contexts.</p></div></details>
+</section>
+
+<section id="learn-more">
+<h2>Learn more</h2>
+<div class="learn">
+<a href="https://www.youtube.com/watch?v=XepXtl9YKwc"><span class="kind">video</span><span class="t">Maximum Likelihood, clearly explained!!!</span><span class="who">StatQuest with Josh Starmer</span></a>
+<a href="https://www.youtube.com/watch?v=8idr1WZ1A7Q"><span class="kind">video</span><span class="t">Binomial distributions | Probabilities of probabilities, part 1</span><span class="who">3Blue1Brown</span></a>
+<a href="https://www.youtube.com/watch?v=PaCmpygFfXo"><span class="kind">video</span><span class="t">The spelled-out intro to language modeling: building makemore</span><span class="who">Andrej Karpathy</span></a>
+<a href="https://karpathy.github.io/2019/04/25/recipe/"><span class="kind">article</span><span class="t">A Recipe for Training Neural Networks</span><span class="who">Andrej Karpathy</span></a>
+<a href="https://doi.org/10.1198/016214506000001437"><span class="kind">paper</span><span class="t">Strictly Proper Scoring Rules, Prediction, and Estimation</span><span class="who">Tilmann Gneiting and Adrian Raftery, 2007</span></a>
+<a href="https://en.wikipedia.org/wiki/Scoring_rule"><span class="kind">reference</span><span class="t">Scoring rule: proper, local, Brier and logarithmic scores</span><span class="who">Wikipedia</span></a>
+<a href="https://huggingface.co/blog/gradient_accumulation"><span class="kind">blog post</span><span class="t">Fixing Gradient Accumulation</span><span class="who">Hugging Face</span></a>
+</div>
+<p>Next in the series: <strong>logits, softmax and temperature</strong>, the other half of the loss function: how a model turns the raw scores it computes into the probabilities this post kept assuming it had.</p>
+</section>
+
+<section id="references" class="refs">
+<h2>References</h2>
+<ol>
+<li>R. A. Fisher. On the mathematical foundations of theoretical statistics. <em>Philosophical Transactions of the Royal Society A</em> 222, 309-368, 1922. <a href="https://doi.org/10.1098/rsta.1922.0009">doi:10.1098/rsta.1922.0009</a>. The development of the modern method between 1912 and 1922 is described in the Wikipedia article on <a href="https://en.wikipedia.org/wiki/Maximum_likelihood_estimation">maximum likelihood estimation</a>.</li>
+<li>G. W. Brier. Verification of forecasts expressed in terms of probability. <em>Monthly Weather Review</em> 78(1), 1-3, 1950. <a href="https://doi.org/10.1175/1520-0493(1950)078%3C0001:VOFEIT%3E2.0.CO;2">doi:10.1175/1520-0493(1950)078&lt;0001:VOFEIT&gt;2.0.CO;2</a>.</li>
+<li>T. Gneiting, A. E. Raftery. Strictly proper scoring rules, prediction, and estimation. <em>Journal of the American Statistical Association</em> 102(477), 359-378, 2007. <a href="https://doi.org/10.1198/016214506000001437">doi:10.1198/016214506000001437</a>.</li>
+<li>Wikipedia. <a href="https://en.wikipedia.org/wiki/Scoring_rule">Scoring rule</a>: the statements that the logarithmic rule is strictly proper and local, that affine functions of it are the only strictly proper local rules on a finite set with more than two outcomes, and that classification accuracy is proper but not strictly proper.</li>
+<li>A. Vaswani et al. <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>, section 5.4 (label smoothing, "This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score"). 2017.</li>
+<li>Hugging Face. <a href="https://huggingface.co/blog/gradient_accumulation">Fixing Gradient Accumulation</a>.</li>
+<li>A. Karpathy. <a href="https://karpathy.github.io/2019/04/25/recipe/">A Recipe for Training Neural Networks</a>, 2019 ("verify loss @ init").</li>
+<li>PyTorch documentation. <a href="https://docs.pytorch.org/docs/2.15/generated/torch.nn.functional.kl_div.html"><code>torch.nn.functional.kl_div</code></a> (inputs in log-probabilities; the warning about <code>reduction='mean'</code>). Outputs shown in this post come from running PyTorch 2.14.1.</li>
+<li>A. Karpathy. <a href="https://github.com/karpathy/makemore">makemore</a>: the names dataset (MIT licence). Kannada text from FLORES-200 via the Belebele benchmark (CC BY-SA 4.0).</li>
+</ol>
+</section>
+
+<nav class="series-nav" aria-label="Series"><a class="prev" href="/blog/perplexity/"><span>← Previous</span>Basics: Perplexity</a><span class="empty"></span></nav>
+</article>
+</div>
+</main>
+<footer class="footer"><div class="wrap">
+<span>© 2026 Somshekar M · Static site, no trackers.</span>
+<span class="links"><a href="https://github.com/somshekar632000">GitHub</a><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a><a href="https://medium.com/@somshekarm241">Medium</a><a href="/feed.xml">RSS</a></span>
+</div></footer>
+</body></html>

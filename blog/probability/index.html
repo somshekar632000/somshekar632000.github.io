@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basics: Probability · Rank Zero</title>
+<meta name="description" content="A language model is a machine that answers one question over and over: how likely is each possible next symbol? This post builds the ideas behind that question from coin flips up: what a probability is, distributions as a stick of length 1, conditioning as zooming in, Bayes&#x27; rule with 10,000 posts, the chain rule that scores a whole sentence, and expected values. Every figure is a narrated animation you can step through, then play with.">
+<meta name="author" content="Somshekar M">
+<link rel="canonical" href="https://somshekar632000.github.io/blog/probability/">
+<meta property="og:title" content="Basics: Probability · Rank Zero">
+<meta property="og:description" content="A language model is a machine that answers one question over and over: how likely is each possible next symbol? This post builds the ideas behind that question from coin flips up: what a probability is, distributions as a stick of length 1, conditioning as zooming in, Bayes&#x27; rule with 10,000 posts, the chain rule that scores a whole sentence, and expected values. Every figure is a narrated animation you can step through, then play with.">
+<meta property="og:url" content="https://somshekar632000.github.io/blog/probability/">
+<link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="/assets/js/site.js"></script>
+</head>
+<body>
+<header class="nav"><div class="nav-inner">
+<a class="nav-logo" href="/"><span class="dot"></span>somshekar<span class="rank">@rank0</span></a>
+<button class="nav-menu" type="button" aria-label="Menu">☰</button>
+<ul class="nav-links">
+<li><a href="/">Home</a></li><li><a href="/blog/" class="on">Rank Zero</a></li><li><a href="/#projects">Projects</a></li>
+<li><a href="https://github.com/somshekar632000">GitHub</a></li><li><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a></li>
+<li><button class="theme-btn" type="button" aria-label="Toggle light and dark theme">☀</button></li>
+</ul></div></header>
+<script defer src="/assets/js/fig.js"></script><script defer src="/assets/js/figures/probability.js"></script>
+<main>
+<header class="article-head" style="--c: var(--text-2)"><div class="wrap">
+<p class="eyebrow"><a href="/blog/#basics">Basics · 01</a></p>
+<h1>Basics: Probability</h1>
+<p class="dek">A language model is a machine that answers one question over and over: how likely is each possible next symbol? This post builds the ideas behind that question from coin flips up: what a probability is, distributions as a stick of length 1, conditioning as zooming in, Bayes&#x27; rule with 10,000 posts, the chain rule that scores a whole sentence, and expected values. Every figure is a narrated animation you can step through, then play with.</p>
+<div class="meta"><span>Somshekar M</span><span>Published <time datetime="2026-11-22">November 22, 2026</time></span><span>30 min read</span></div>
+<div class="tag-row" style="margin-top:12px"><span class="tag">Basics</span><span class="tag">Probability</span><span class="tag">Bayes&#x27; rule</span><span class="tag">Chain rule</span><span class="tag">Sampling</span></div>
+
+</div></header>
+<div class="article-layout" style="--c: var(--text-2)">
+<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol><li><a href="#what">What is a probability?</a></li><li><a href="#distributions">Distributions: a stick of length 1</a></li><li><a href="#conditional">Joint, marginal and conditional probability</a></li><li><a href="#bayes">Bayes' rule, with 10,000 posts</a></li><li><a href="#chain">The chain rule: the probability of a whole name</a></li><li><a href="#learn">So what is a language model trying to learn?</a></li><li><a href="#expectation">Expected value, variance and standard deviation</a></li><li><a href="#estimating">Estimating probabilities from counts</a></li><li><a href="#confusions">Ways to fool yourself</a></li><li><a href="#llms">Looking ahead: where these ideas reappear</a></li><li><a href="#takeaways">Key takeaways</a></li><li><a href="#questions">Questions</a></li><li><a href="#learn-more">Learn more</a></li><li><a href="#references">References</a></li></ol></nav>
+<article class="prose">
+
+
+<section id="start">
+<p>Every time a chatbot writes a word, it does something you could do with a pencil. It looks at a list of probabilities, one for every word it knows, and picks one. Then it does it again. A long answer is a few thousand of these picks in a row, and everything impressive about the model lives in how good those probabilities are. This post is about the pencil part: what the probabilities mean, how to combine them, and the handful of ideas from probability that you will use in every post that follows.</p>
+<div class="callout start"><span class="label">before you start</span>
+<p><strong>You should know:</strong> fractions and percentages. Nothing else; every symbol is defined when it first appears.</p>
+<p><strong>You will learn:</strong> what a probability is, and why the error of an estimate shrinks like \(1/\sqrt{n}\); probability distributions and how to sample from one; joint, marginal and conditional probability, and independence; Bayes' rule and the base-rate trap; the chain rule of probability, which is how every language model scores text; what a language model is really trying to learn (a function, patterns or a distribution?) and why simpler approaches fail; expected value, variance and standard deviation; estimating probabilities from counts; and the mistakes that people who know all this still make.</p>
+<p><strong>How to read the figures:</strong> each one is a short narrated animation. Press <b>Next</b> (or the arrow keys) to go one step at a time, or <b>Play</b>. When the story ends, the controls below the figure are yours.</p>
+</div>
+<div class="callout insight"><span class="label">the whole post in one paragraph</span>
+<p>A probability is a number between 0 and 1 that says how often something happens in the long run, or how strongly you should expect it. A probability distribution spreads a total of exactly 1 over all the things that could happen. Conditioning means looking only at the cases where something you know is true, and rescaling. Chaining conditional probabilities together gives the probability of a whole sequence, and that is all a language model computes: one conditional distribution over the next token, again and again.</p>
+</div>
+</section>
+
+<section id="what">
+<h2>What is a probability?</h2>
+<p>Start with the simplest uncertain thing there is: a coin. Flip it once, and it lands heads. Taken at face value, the data now say this coin lands heads 100% of the time. Nobody believes that, and the reason nobody believes it is where probability begins: a single outcome tells you almost nothing about the coin. Flip it many times, though, and something steady appears.</p>
+<figure class="fig wide" data-fig="pb-coin">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">probability of heads <input type="range" data-param="p" min="0.05" max="0.95" step="0.05" value="0.5" data-format="fixed:2"><output></output></label>
+<button class="fbtn" type="button" data-action="again">flip again (new runs)</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 1</span>The fraction of heads as a coin is flipped up to 10,000 times, simulated in your browser. Orange: one run, whose last 40 flips are shown at the top. Blue: 19 more runs. The shaded band is one standard deviation around the true probability. Change the coin's bias and flip again.</figcaption>
+</figure>
+<p>That settling is the first meaning of probability, the <strong>frequency</strong> view: the probability of an event is the fraction of times it happens when you repeat the situation many, many times. "The probability of heads is 0.5" means "in a long run of flips, about half are heads".</p>
+<p>There is a second meaning, the <strong>belief</strong> view: a probability measures how strongly you should expect something, given what you know, even for things that happen only once ("the probability that it rains tomorrow"). The two views agree on the rules of arithmetic, and a language model uses both. Its probabilities come from frequencies in its training text, and they are used as degrees of expectation about text it has never seen.</p>
+<p>Whichever view you take, probabilities follow two rules:</p>
+<ul>
+<li>Every probability is between 0 (never happens) and 1 (always happens).</li>
+<li>The probabilities of all the different things that could happen add up to exactly 1. Something has to happen.</li>
+</ul>
+<p>Figure 1 also shows something you will meet again and again in machine learning. The fraction wanders by about \(\sqrt{p(1-p)/n}\) after \(n\) flips: 0.158 after 10 flips, 0.050 after 100, 0.016 after 1,000 and 0.005 after 10,000. The 20 runs in the figure scatter by about that much; the readout shows the measured spread next to the theory. Each extra factor of 100 in data buys you one more correct decimal place, which is a steep price, and one reason that estimating the probabilities of rare things takes so much data. This is the <strong>law of large numbers</strong>, with its rate: an average of \(n\) noisy measurements has an error that shrinks like \(1/\sqrt{n}\).</p>
+<details class="deep"><summary>Why the coin does not "correct itself"</summary><div class="body">
+<p>After a run of heads, the fraction of heads is high, and later it drifts back towards 0.5. It is tempting to think tails become more likely to "even things out". They do not. The coin has no memory, and it certainly does not know it owes you a tails: each flip is still 50/50. (This mistaken belief is called the gambler's fallacy, and casinos are built on it.) The fraction returns to 0.5 because the early run of heads becomes a smaller and smaller share of all the flips, not because later flips compensate. In numbers: 10 extra heads in the first 20 flips move the fraction by 0.5 at 20 flips, by 0.001 at 10,000.</p>
+</div></details>
+</section>
+
+<section id="distributions">
+<h2>Distributions: a stick of length 1</h2>
+<p>A coin has two outcomes. The next letter of a name has 27: the 26 letters and the end of the name. To handle many outcomes we need two words, and one picture. If you remember a single image from this post, make it the stick in Figure 2.</p>
+<p>A <strong>random variable</strong> is a quantity whose value is uncertain until you look, such as "the letter that comes after q". A <strong>probability distribution</strong> lists every value the random variable can take, with its probability, and those probabilities add up to 1. Here is the one for the letter after q, from 32,033 English names (the dataset Andrej Karpathy uses in his makemore lectures):</p>
+<figure class="fig wide" data-fig="pb-stick">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<label class="ctl">after <select style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px"></select></label>
+<button class="fbtn" type="button" data-action="one">drop 1 dart</button>
+<button class="fbtn" type="button" data-action="many">drop 1,000 darts</button>
+<button class="fbtn" type="button" data-action="clear">clear</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 2</span>From counts, to probabilities, to a stick of length 1, to sampling. The small bars under the stick are the shares of darts that landed in each piece. Pick any symbol, in English names or Kannada words, and see what follows it.</figcaption>
+</figure>
+<p>The picture of a stick is worth keeping, because it makes two things obvious. First, why probabilities must add up to 1: the pieces have to fill the stick exactly, no gaps and no overlaps. Second, how to <strong>sample</strong>, that is, draw one outcome at random so that each outcome comes up with its own probability. Pick a uniformly random point on the stick and report whose piece it is in. A piece that is 75.7% of the stick is hit 75.7% of the time.</p>
+<p>In code, the stick is a running total:</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">random</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="n">probs</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"u"</span><span class="p">:</span> <span class="mf">0.757</span><span class="p">,</span> <span class="s2">"end"</span><span class="p">:</span> <span class="mf">0.103</span><span class="p">,</span> <span class="s2">"i"</span><span class="p">:</span> <span class="mf">0.048</span><span class="p">,</span> <span class="s2">"a"</span><span class="p">:</span> <span class="mf">0.048</span><span class="p">,</span> <span class="s2">"other"</span><span class="p">:</span> <span class="mf">0.044</span><span class="p">}</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">sample</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">r</span><span class="p">):</span>
+    <span class="n">u</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">random</span><span class="p">()</span>                          <span class="c1"># one dart on the stick [0, 1)</span>
+    <span class="n">edge</span> <span class="o">=</span> <span class="mf">0.0</span>
+    <span class="k">for</span> <span class="n">outcome</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">probs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+        <span class="n">edge</span> <span class="o">+=</span> <span class="n">p</span>                           <span class="c1"># the right end of this outcome's piece</span>
+        <span class="k">if</span> <span class="n">u</span> <span class="o">&lt;</span> <span class="n">edge</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">outcome</span>
+    <span class="k">return</span> <span class="n">outcome</span>                          <span class="c1"># guard against rounding at the very end</span>
+<span class="n">r</span> <span class="o">=</span> <span class="n">random</span><span class="o">.</span><span class="n">Random</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">draws</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(</span><span class="n">sample</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">r</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">100_000</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">({</span><span class="n">k</span><span class="p">:</span> <span class="nb">round</span><span class="p">(</span><span class="n">v</span> <span class="o">/</span> <span class="mi">100_000</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">draws</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+</code></pre></div>
+<div class="outbox">{'end': 0.103, 'u': 0.756, 'a': 0.049, 'other': 0.044, 'i': 0.049}</div>
+<p>A language model does exactly this every time it writes a word, or a piece of a word. Its stick has one piece for every piece of text it knows (about 50,000 pieces for GPT-2, about 128,000 for Llama 3), and the lengths of the pieces come from the model.</p>
+<p>The random numbers come from a <strong>pseudo-random number generator</strong>, which, despite the name, is completely deterministic. Think of it as a very long, fixed list of numbers that only looks random; the <strong>seed</strong> says where in the list to start reading. The same seed gives the same sequence of darts, which is why setting a seed makes a sampled answer repeatable, and why "random" bugs that disappear when you change the seed were never really random.</p>
+<details class="deep"><summary>Sampling at scale: cumulative sums, the alias method, and the Gumbel-max trick</summary><div class="body">
+<p>The loop above costs time proportional to the number of outcomes \(V\) for every sample. On a GPU, the running total for all outcomes (the <em>cumulative distribution</em>) can be computed at once with a parallel prefix sum, and the dart's piece found with a binary search. If one fixed distribution is sampled millions of times, Walker's <em>alias method</em> preprocesses it once so that each later sample takes constant time.</p>
+<p>A third method needs no running total at all. Add independent <em>Gumbel</em> noise, \(g = -\log(-\log U)\) with \(U\) uniform, to each log-probability, and take the largest: \(\arg\max_i (\log p_i + g_i)\) is a sample from \(p\). This <strong>Gumbel-max trick</strong> turns sampling into an argmax, which parallelizes perfectly, and its smooth relaxation, Gumbel-softmax (Jang et al., 2016), is used to backpropagate through discrete choices.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">p</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">0.757</span><span class="p">,</span> <span class="mf">0.103</span><span class="p">,</span> <span class="mf">0.048</span><span class="p">,</span> <span class="mf">0.048</span><span class="p">,</span> <span class="mf">0.044</span><span class="p">])</span>
+<span class="n">gumbel</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">argmax</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">gumbel</span><span class="p">(</span><span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">100_000</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">p</span><span class="p">))),</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">bincount</span><span class="p">(</span><span class="n">gumbel</span><span class="p">)</span> <span class="o">/</span> <span class="mi">100_000</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">[0.757 0.103 0.048 0.049 0.044]</div>
+</div></details>
+</section>
+
+<section id="conditional">
+<h2>Joint, marginal and conditional probability</h2>
+<p>"The letter after q" is already a statement with a condition in it. To work with conditions properly, we need to look at pairs. Take every pair of neighbouring symbols in the names (with "." marking the start and the end of each name, so ".emma." gives .e, em, mm, ma and a.). There are 228,146 such pairs. Three different probabilities can be asked about them, and the figure below shows each as an area.</p>
+<figure class="fig wide" data-fig="pb-mosaic">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">condition on first symbol <select class="pb-a" style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px"></select></label>
+<label class="ctl">condition on next symbol <select class="pb-b" style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px"></select></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 3</span>All 228,146 neighbouring pairs in the names as a unit square. Column widths: how often each symbol comes first. Pieces within a column: how often each symbol comes next, given that first symbol. Every area is a probability. Click a column, or use the menus, to condition.</figcaption>
+</figure>
+<p>The three kinds of probability:</p>
+<ul>
+<li>The <strong>joint probability</strong> \(P(A, B)\) is the probability that both things are true: the first symbol is q <em>and</em> the next is u. It is the area of one piece: 206 of the 228,146 pairs, 0.000903.</li>
+<li>The <strong>marginal probability</strong> \(P(A)\) is the probability of one thing, whatever the other is: the first symbol is q. It is the width of a whole column, the sum of all its pieces: 0.00119. The name comes from tables of counts, where these totals were written in the margin.</li>
+<li>The <strong>conditional probability</strong> \(P(B \mid A)\), read "the probability of B given A", is the probability of B when you already know A is true. It is a piece's height inside its column:</li>
+</ul>
+<div class="eq">\[P(B \mid A) = \frac{P(A, B)}{P(A)} \qquad P(\text{u} \mid \text{q}) = \frac{0.000903}{0.00119} = 0.757\]</div>
+<p>Step 4 of the figure is the intuition worth keeping. <strong>Conditioning is bookkeeping with a pair of scissors: cut away every case where the condition is false, then stretch what is left until it adds up to 1 again.</strong> The division by \(P(A)\) is the stretching: it widens one thin column back to the full square. Nothing about the pieces inside changes except their scale.</p>
+<p>Here are the same numbers computed directly from the names:</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">from</span><span class="w"> </span><span class="nn">collections</span><span class="w"> </span><span class="kn">import</span> <span class="n">Counter</span>
+<span class="n">words</span> <span class="o">=</span> <span class="nb">open</span><span class="p">(</span><span class="s2">"names.txt"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+<span class="n">pairs</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+<span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">words</span><span class="p">:</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="s2">"."</span> <span class="o">+</span> <span class="n">w</span> <span class="o">+</span> <span class="s2">"."</span>                       <span class="c1"># "." marks the start and the end of a name</span>
+    <span class="n">pairs</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>             <span class="c1"># every pair of neighbours</span>
+<span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">pairs</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+<span class="n">first</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">();</span> <span class="n">nxt</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+<span class="k">for</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">),</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">pairs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+    <span class="n">first</span><span class="p">[</span><span class="n">a</span><span class="p">]</span> <span class="o">+=</span> <span class="n">n</span><span class="p">;</span> <span class="n">nxt</span><span class="p">[</span><span class="n">b</span><span class="p">]</span> <span class="o">+=</span> <span class="n">n</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"pairs:"</span><span class="p">,</span> <span class="n">total</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"P(first=q)        ="</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="s2">"q"</span><span class="p">]</span> <span class="o">/</span> <span class="n">total</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"P(q, u)  (joint)  ="</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"u"</span><span class="p">]</span> <span class="o">/</span> <span class="n">total</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"P(u | q)          ="</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"u"</span><span class="p">]</span> <span class="o">/</span> <span class="n">first</span><span class="p">[</span><span class="s2">"q"</span><span class="p">],</span> <span class="mi">4</span><span class="p">))</span>   <span class="c1"># condition on the first letter</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"P(q | u)          ="</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">pairs</span><span class="p">[</span><span class="s2">"q"</span><span class="p">,</span> <span class="s2">"u"</span><span class="p">]</span> <span class="o">/</span> <span class="n">nxt</span><span class="p">[</span><span class="s2">"u"</span><span class="p">],</span> <span class="mi">4</span><span class="p">))</span>     <span class="c1"># condition on the next letter</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"if independent    ="</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">first</span><span class="p">[</span><span class="s2">"q"</span><span class="p">]</span> <span class="o">/</span> <span class="n">total</span> <span class="o">*</span> <span class="n">nxt</span><span class="p">[</span><span class="s2">"u"</span><span class="p">]</span> <span class="o">/</span> <span class="n">total</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">pairs: 228146
+P(first=q)        = 0.00119
+P(q, u)  (joint)  = 0.000903
+P(u | q)          = 0.7574
+P(q | u)          = 0.0657
+if independent    = 1.6e-05</div>
+<h3>The direction of a condition matters</h3>
+<p>\(P(\text{u} \mid \text{q}) = 0.757\): after q, u is very likely. English has a long-standing arrangement between q and u, and the names mostly honour it; the 66 names that break it read like a tour of other languages, from Iqra and Qamar to Tariq, Mushtaq and Jiaqi. But \(P(\text{q} \mid \text{u}) = 0.066\): before u, q is unusual, because u also follows a, l, o, r and many other letters. The two numbers share the same joint probability on top; they divide by different marginals. If that still feels like a technicality, try it with cricket. Almost everyone who has played for India owns a cricket bat. Almost nobody who owns a cricket bat has played for India. Same two groups of people, the same overlap, opposite directions, wildly different numbers. Confusing \(P(A \mid B)\) with \(P(B \mid A)\) is one of the most common errors in reasoning about evidence, common enough to have a name in law (the prosecutor's fallacy). Bayes' rule, next, is the tool for going from one to the other.</p>
+<h3>Independence</h3>
+<p>Two things are <strong>independent</strong> if knowing one tells you nothing about the other: \(P(B \mid A) = P(B)\), or equivalently \(P(A, B) = P(A)\,P(B)\). Coin flips are independent. Letters in names are not: if q and u were independent, the pair "qu" would have probability \(0.00119 \times 0.0137 = 0.000016\). It actually has 0.000903, 55 times more. Language is a web of such dependencies, and a language model is a machine for learning them.</p>
+</section>
+
+<section id="bayes">
+<h2>Bayes' rule, with 10,000 posts</h2>
+<p>Here is a question that people with statistics training still get wrong. A content filter checks social-media posts for abuse. It catches 95% of abusive posts, and wrongly flags only 2% of normal ones. It flags a post. How likely is it that the post really is abusive? Pick a number before you look at the figure.</p>
+<figure class="fig wide" data-fig="pb-bayes">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">base rate (share abusive) <input type="range" data-param="prev" min="-3" max="-0.301" step="0.01" value="-2"><output></output></label>
+<label class="ctl">catches <input type="range" data-param="sens" min="0.5" max="1" step="0.01" value="0.95" data-format="fixed:2"><output></output></label>
+<label class="ctl">false alarms <input type="range" data-param="fpr" min="0" max="0.2" step="0.005" value="0.02" data-format="fixed:3"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 4</span>10,000 posts as 10,000 squares. Red: abusive. Orange: normal posts that the filter wrongly flags. The flagged posts are gathered on the right. Change the base rate and the filter's error rates.</figcaption>
+</figure>
+<p>The answer is 32.4%. If you guessed something near 95%, you are in excellent company, and off by a factor of three. Counting makes it obvious: of 10,000 posts, 100 are abusive and 95 of those are flagged; 9,900 are normal and 198 of those are flagged. The flagged pile has 293 posts and only 95 are abusive. The two percentages in the question describe the filter's behaviour <em>given</em> the truth; the question asks about the truth <em>given</em> the filter's behaviour. Those are the two directions of a condition from the previous section.</p>
+<p><strong>Bayes' rule</strong> is that counting, written in probabilities. Start from the definition of a conditional probability in both directions: \(P(A, B) = P(A \mid B)\,P(B) = P(B \mid A)\,P(A)\). Divide by \(P(B)\):</p>
+<div class="eq">\[P(A \mid B) = \frac{P(B \mid A)\, P(A)}{P(B)}\]</div>
+<p>Each term has a name. \(P(A)\) is the <strong>prior</strong>, what you believed before the evidence (1% of posts are abusive). \(P(B \mid A)\) is the <strong>likelihood</strong>, how probable the evidence is if \(A\) is true (95% of abusive posts are flagged). \(P(B)\) is the total probability of the evidence, adding up all the ways it can happen: \(0.95 \times 0.01 + 0.02 \times 0.99 = 0.0293\). And \(P(A \mid B)\) is the <strong>posterior</strong>, what you should believe after the evidence: \(0.0095 / 0.0293 = 0.324\).</p>
+<p>The trap has a name too: <strong>base-rate neglect</strong>, ignoring the prior. The filter in this example is not bad. It lives in a world where abuse is rare, and rare things are easily outnumbered by small mistakes made on common things. When what you are looking for is rare, even a 2% false-alarm rate produces twice as many false alarms as true ones.</p>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>Balanced test sets.</strong> Classifiers are often evaluated on test sets with roughly equal numbers of positive and negative examples. On such a set this filter's flags are right 97.9% of the time (step 6 of the figure). Deployed where 1% of posts are abusive, the same filter, with the same error rates, is right 32.4% of the time. Precision measured on a balanced benchmark does not carry over to deployment; it has to be recomputed at the real base rate. This is why production teams ask what the base rate is before they ask how accurate a model is.</p>
+<p><strong>Model probabilities as confidence.</strong> Services that run language models can report the probability the model gave to each word of its answer, and OpenAI's cookbook recommends using these to set "classification or confidence thresholds". That only works if the probabilities are <strong>calibrated</strong>: among answers given 80% confidence, about 80% should be right. Guo et al. (2017) found that modern deep classifiers are often poorly calibrated, overconfident. For language models the picture is mixed: Kadavath et al. (2022) found large pretrained models well calibrated on multiple-choice questions in the right format, and the GPT-4 technical report notes that the model as first built from text "is highly calibrated", but that after the later stage of tuning it to follow instructions (post-training), "the calibration is reduced". Check calibration on your own data before you trust a model's confidence.</p>
+</div>
+</section>
+
+<section id="chain">
+<h2>The chain rule: the probability of a whole name</h2>
+<p>Now the most important idea in this post for language models. What is the probability of a whole name, or a whole sentence? No table lists every possible sentence. But the definition of conditional probability, rearranged as \(P(A, B) = P(A)\,P(B \mid A)\), can be applied again and again:</p>
+<div class="eq">\[P(x_1, x_2, \ldots, x_T) = P(x_1)\; P(x_2 \mid x_1)\; P(x_3 \mid x_1, x_2) \cdots P(x_T \mid x_1, \ldots, x_{T-1}) = \prod_{t=1}^{T} P(x_t \mid x_{&lt;t})\]</div>
+<p class="eq-note">\(x_t\) is the symbol at position \(t\), \(x_{&lt;t}\) means all the symbols before it, and \(\prod\) means "multiply together", as \(\sum\) means "add together".</p>
+<p>This is the <strong>chain rule of probability</strong>, and it is exact: no assumption has been made. It turns one impossible question (how likely is this whole sentence?) into a sequence of manageable ones (how likely is each next symbol, given what came before?).</p>
+<figure class="fig wide" data-fig="pb-chain">
+<div style="padding:12px 16px 0;display:flex;gap:10px;flex-wrap:wrap"><input class="nc-text pb-wa" type="text" value="emma" aria-label="a name" style="width:200px"><input class="nc-text pb-wb" type="text" value="kshoaesmr" aria-label="a second name to compare" style="width:200px"></div>
+<div class="fig-stage"></div>
+<div class="fig-steps"></div>
+<div class="fig-controls"><span class="readout"></span></div>
+<figcaption><span class="fig-num">Figure 5</span>A name scored by the chain rule, one factor at a time, with four ways of answering each next-letter question: counting full histories exactly, or approximating with two letters, one letter or no letters of context. The bar shows the running product on a logarithmic scale. Type your own names; the second is compared with the first.</figcaption>
+</figure>
+<p>The figure tells the whole story of language modelling in six steps:</p>
+<ol>
+<li><strong>Exact, but brittle.</strong> Counting each factor from the full history recovers exactly how often a name appears: for emma, 2 of 32,033 names. But any name with a history never seen before gets probability 0. somshekar fails at its fourth letter. Seven names in the list start with "som" (Soma twice, Somi, Som, Somaya, Sommer and Somtochukwu), and not one of them continues with an s. As the person whose name this is, I can report that being told by a model that you have probability zero is a humbling experience. It is also a fair one: counting can only score what it has already seen.</li>
+<li><strong>The Markov assumption.</strong> Answer each question using only the last few symbols: \(P(x_t \mid x_{&lt;t}) \approx P(x_t \mid x_{t-1})\). This is an approximation, and it generalizes: somshekar now gets a small, non-zero probability.</li>
+<li><strong>Independence is too strong.</strong> With no context at all, every ordering of the same letters gets the same probability. The anagram kshoaesmr is, as far as this model is concerned, exactly as good a name as somshekar. Ask any parent whether that is true.</li>
+<li><strong>More context, better judgement.</strong> With one letter of context the real name is 108 times more probable than its anagram; with two letters, 280 times.</li>
+</ol>
+<p>A <strong>language model</strong> is any method for estimating the factors \(P(x_t \mid x_{&lt;t})\). Count tables (n-gram models) estimate them by counting short contexts; neural networks estimate them from the whole context, by learning which features of the history matter. A model that produces one factor at a time, each conditioned on everything before, is called <strong>autoregressive</strong>; GPT, Llama and Gemma all are.</p>
+<p>Notice the numbers in Figure 5: around \(10^{-13}\) for a ten-letter name. The probability of a sequence shrinks with every factor, so long texts have astronomically small probabilities, and multiplying them underflows a computer's arithmetic. That is why models work with sums of logarithms instead, and compare texts <em>per symbol</em> rather than as wholes. <span class="soon" title="Coming soon">Predicting the Next Character<small> (coming soon)</small></span> takes this up.</p>
+<details class="deep"><summary>The order of the chain is a choice</summary><div class="body">
+<p>The chain rule holds for any ordering of the variables: you could equally factor a sentence from right to left, or in any permuted order. Left to right is chosen because it matches how text is produced, so the same factors that score text can also generate it, one token at a time. Models trained to fill in masked words from both sides, such as BERT, do not define such a product, so they cannot directly give the probability of a sentence or generate fluently; that difference between model families is the subject of a later post.</p>
+</div></details>
+</section>
+
+<section id="learn">
+<h2>So what is a language model trying to learn?</h2>
+<p>You will hear language models described in three ways: they learn a function, they learn patterns, they learn a distribution. People sometimes argue about which is right. All three are, each about a different part of the job, and the figure shows why you need all of them.</p>
+<figure class="fig wide" data-fig="pb-learn">
+<div style="padding:12px 16px 0"><input class="nc-text pb-pre" type="text" value="em" aria-label="the start of a name"></div>
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<div class="fig-controls"><span class="readout"></span></div>
+<figcaption><span class="fig-num">Figure 6</span>Two ways to answer "what comes after these letters?" for the start of a name: look it up in the list of 32,033 names, or use only the last letter (the bigram model). Green continuations happen to be real names. Steps 4 and 5 add the size of the table you would need to answer from longer contexts. Type the start of any name.</figcaption>
+</figure>
+<p><strong>The goal is a distribution.</strong> What a language model is ultimately after is the probability of every possible text or, by the chain rule, a distribution over the next symbol for every possible context. Notice that this is not "the right next letter". After em, an m, an i, an e and an a are all perfectly good continuations, used by real names. A model that gave a single answer would be wrong about language even when its answer was fine.</p>
+<p>There is a lovely demonstration of why the single most likely answer is not enough. Ask the bigram model for its favourite name by always taking the most likely next letter. It starts with a, the most common first letter (13.8% of names), and then, since the most likely thing after a is the end of the name (19.6%), it stops. Its favourite name is "a". Every individual choice was the most reasonable one available, and the result is a terrible name. The most likely choice at every step is not a typical outcome, which is why language models are usually run by sampling from the distribution rather than always taking its top choice.</p>
+<p><strong>What gets built is a function.</strong> To use the distribution you need something you can ask: give it any context, and it hands back a whole distribution over the next symbol, a stick like the one in Figure 2. That something is a function from contexts to distributions. A lookup table is a function too, but one that needs a separate entry for every context, and step 4 of the figure shows why that cannot work: there are 387 million possible six-letter contexts and only 228,146 letter pairs in the whole list. Almost every entry would stay empty.</p>
+<p><strong>What makes the function good is patterns.</strong> The only way to answer sensibly about a context you have never seen is to use regularities that hold across many contexts you have seen: q is followed by u, a Kannada vowel sign follows a consonant, names rarely run past ten letters. Finding patterns that carry over to new contexts is what <em>learning</em> means here. Its opposite is <em>memorizing</em>, storing the table, and a model that only memorized would give every new name probability zero, just as the exact chain rule did for somshekar.</p>
+<h3>Why not something simpler?</h3>
+<p>It is worth asking, before building anything complicated, whether something simple would do. Each simple idea in this post fails in a way that teaches you something:</p>
+<div class="table-wrap"><table>
+<tr><th>Approach</th><th>How it answers "what comes next?"</th><th>Where it breaks</th></tr>
+<tr><td>Look it up (memorize the data)</td><td>Count what followed this exact context</td><td>Has nothing to say about anything new, like soms</td></tr>
+<tr><td>Hand-written rules</td><td>"After q comes u"</td><td>Exceptions everywhere (66 names have a q without a u, from Iqra to Tariq), and nobody can write down rules for all of a language</td></tr>
+<tr><td>Short context (Markov)</td><td>Use only the last letter or two</td><td>Forgets everything earlier: cannot tell that a name has already gone on too long</td></tr>
+<tr><td>No context (independence)</td><td>Overall letter frequencies</td><td>Ignores order: kshoaesmr scores the same as somshekar</td></tr>
+<tr><td>One answer only</td><td>Always the most likely next symbol</td><td>Throws the distribution away: the bigram's favourite name is "a"</td></tr>
+</table></div>
+<p>Put the failures together and they become a specification. A good model of language has to use as much of the context as it can, share what it learns between similar contexts, never give a real possibility probability zero, produce a whole distribution rather than one answer, and still be small enough to store and fast enough to ask. Nothing in this post meets all of that, which is the honest answer to "why do we need language models at all?": every simpler idea breaks somewhere obvious.</p>
+<div class="callout insight"><span class="label">looking ahead</span>
+<p>A <strong>neural network</strong> is a function with a very large number of adjustable numbers, which a computer keeps nudging until the function's distributions fit the data. It is the best way found so far to meet the specification above. A <strong>large language model</strong> is such a network made very big and fitted to an enormous amount of text: more adjustable numbers let it hold more patterns, and more text lets it find them. How the nudging works, and why size helps, are later posts.</p>
+</div>
+</section>
+
+<section id="expectation">
+<h2>Expected value, variance and standard deviation</h2>
+<p>A distribution has many numbers in it. Often we want one or two that summarize it. The figure uses a random variable everyone understands: the length of a name.</p>
+<figure class="fig wide" data-fig="pb-length">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 7</span>How long names are, and how long two models think they are. Blue: the real names. Orange: a model that stops after every letter with the same probability. Pink: 20,000 names generated by the bigram model of the next post, sampled in your browser. The dashed line is the expected value.</figcaption>
+</figure>
+<p>The <strong>expected value</strong> (or mean) of a random variable \(X\) is the average of its values, each weighted by its probability:</p>
+<div class="eq">\[\mathbb{E}[X] = \sum_x x\, P(X = x)\]</div>
+<p>For name lengths it is 6.12 letters. It is the value the average of many draws settles to, which is the law of large numbers from Figure 1 again. It need not be a value that ever occurs: no name has 6.12 letters, just as no die has ever shown 3.5.</p>
+<p>The <strong>variance</strong> measures spread: the expected squared distance from the mean, \(\mathrm{Var}[X] = \mathbb{E}\big[(X - \mathbb{E}[X])^2\big]\). Its square root, the <strong>standard deviation</strong>, is in the same units as \(X\). Real names have a standard deviation of 1.44 letters; most names are within about 1.5 letters of 6.</p>
+<p>Figure 7 makes a point that matters for every model: <strong>matching the average is easy; matching the distribution is not</strong>. A model that stops after each letter with a fixed probability of 1 in 7.12 has exactly the right expected length, but it thinks the single most likely name is the empty one, which would make for very short introductions, and its standard deviation is about 6.6 letters. The bigram model, whose chance of stopping depends on the last letter, also gets the average right (6.10) but still produces 27% of names with two letters or fewer, against 0.2% in the real data. It has no way to count how many letters it has written.</p>
+<p>Expected values are everywhere in machine learning. How well a model fits data is measured by an average over many examples, which is an expected value estimated from a sample. Later posts call that average the <strong>loss</strong>, and the same \(1/\sqrt{n}\) law as the coin's applies to it: an average over four times as many examples is half as noisy.</p>
+</section>
+
+<section id="estimating">
+<h2>Estimating probabilities from counts</h2>
+<p>Every probability in this post was estimated by counting: \(P(\text{u} \mid \text{q}) \approx 206 / 272\). This estimate, the relative frequency, is called the <strong>maximum likelihood estimate</strong>: of all the possible values, it is the one that makes the observed data most probable. (The post on likelihood and loss functions explains why.)</p>
+<p>It has one serious flaw. Anything never observed gets probability exactly 0, and from the chain rule, one zero makes a whole sequence impossible. With 32,033 names, many perfectly reasonable letter pairs still never occur.</p>
+<p>The oldest fix comes from Pierre-Simon Laplace, who in 1814 asked how likely it is that the sun will rise tomorrow, given that it has risen every day in recorded history. His <strong>rule of succession</strong> says: if something happened \(s\) times in \(n\) trials, estimate its probability as \((s + 1)/(n + 2)\), as if you had seen one extra success and one extra failure before you started. (So far, the sun has not let him down.) The general version, adding \(k\) to every count before normalizing, is called <strong>add-\(k\) smoothing</strong>, and it is what the figures in this series use to keep zero counts away.</p>
+<details class="deep"><summary>Smoothing is a prior</summary><div class="body">
+<p>In Bayesian terms, adding \(k\) to every count is the same as starting with a prior belief that all outcomes are equally likely, worth \(k\) imaginary observations each (a Dirichlet prior), and updating it with the data. With little data the prior dominates and the estimate is close to uniform; with a lot of data the counts dominate. Regularization in neural networks, such as weight decay, plays the same role: it encodes a preference that the data has to overcome.</p>
+</div></details>
+</section>
+
+<section id="confusions">
+<h2>Ways to fool yourself</h2>
+<p>Richard Feynman put the first rule of science this way: "you must not fool yourself, and you are the easiest person to fool." These are the probability mistakes that most often fool people working with language models.</p>
+<ul>
+<li><strong>Swapping the condition.</strong> \(P(\text{u} \mid \text{q}) = 0.757\) does not mean \(P(\text{q} \mid \text{u})\) is high (it is 0.066). "The model flags 95% of abusive posts" does not mean "95% of flagged posts are abusive".</li>
+<li><strong>Ignoring the base rate.</strong> Precision depends on how common the thing is. Always ask what fraction of real inputs are positive.</li>
+<li><strong>Comparing long and short texts by total probability.</strong> A longer text almost always has a lower probability, because it has more factors below 1. Compare per token, as the next posts do.</li>
+<li><strong>Reading a model's probability as truth.</strong> A model's 0.9 is the model's belief, which is only as good as its calibration. Language models give high probability to fluent, plausible text, true or not.</li>
+<li><strong>Treating "unseen" as "impossible".</strong> Probability 0 from counts means "not in this sample". Smoothing, or a model that generalizes, is needed.</li>
+<li><strong>Assuming independence without noticing.</strong> Any model that multiplies probabilities assumes something about which events are independent. Figure 5's unigram model does it openly; real systems often do it silently, for example when they treat several pieces of evidence as if they were unrelated.</li>
+</ul>
+</section>
+
+<section id="llms">
+<h2>Looking ahead: where these ideas reappear</h2>
+<p>Every idea in this post comes back later in the series. Each term in bold is explained properly in its own post; here is a one-line preview so you know what to look out for.</p>
+<ul>
+<li><strong>Distributions and sampling.</strong> A language model's output at every step is a distribution over the next piece of text, and generating text is dropping one dart after another. Settings such as <strong>temperature</strong> and <strong>top-p</strong> reshape the stick before the dart is thrown.</li>
+<li><strong>Conditional probability and the chain rule.</strong> Every prediction is \(P(\text{next} \mid \text{everything so far})\), and the probability of a whole text is their product.</li>
+<li><strong>The Markov assumption.</strong> Even the largest models look at a limited window of the most recent text, their <strong>context window</strong>: a very long Markov assumption.</li>
+<li><strong>Expected value and \(1/\sqrt{n}\).</strong> The <strong>loss</strong> that measures how well a model fits is an average over examples, and estimating it from a small sample is noisy in exactly the coin's way.</li>
+<li><strong>Counting and smoothing.</strong> Count-based models are the subject of the next post; neural models replace smoothing with other ways of not trusting the data too much.</li>
+<li><strong>Bayes' rule and base rates.</strong> Any filter or classifier built on a language model has to be judged at the base rate where it will be used.</li>
+</ul>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<div class="callout insight"><span class="label">what to remember</span>
+<ul>
+<li>A probability is between 0 and 1; the probabilities of all outcomes add to 1. Estimates from \(n\) samples are off by about \(1/\sqrt{n}\).</li>
+<li>A distribution is a stick of length 1 cut into pieces; sampling is dropping one uniformly random dart on it.</li>
+<li>Joint = area of a piece, marginal = width of a column, conditional = height within the column. Conditioning means discarding the cases where the condition is false and rescaling.</li>
+<li>\(P(A \mid B) \neq P(B \mid A)\). Bayes' rule converts one into the other, and the base rate matters enormously.</li>
+<li>The chain rule writes the probability of any sequence exactly as a product of next-symbol conditionals. Language models are methods for estimating those conditionals; the Markov assumption is the simplest approximation.</li>
+<li>Expected value is the probability-weighted average; variance and standard deviation measure spread. A model can match the average and still get the distribution badly wrong.</li>
+<li>Relative frequencies are maximum likelihood estimates; they give unseen events probability 0, which smoothing fixes.</li>
+</ul>
+</div>
+</section>
+
+<section id="questions" class="faq">
+<h2>Questions</h2>
+<details><summary>1. A fair die is rolled. What is the probability of an even number, and why?</summary><div><p>3/6 = 0.5. The six faces each have probability 1/6 (the stick is cut into six equal pieces), and "even" is the union of three of them, so their lengths add.</p></div></details>
+<details><summary>2. You estimate a probability from 400 samples and want an estimate twice as precise. How many samples do you need?</summary><div><p>1,600. The error shrinks like \(1/\sqrt{n}\), so halving it needs four times as many samples.</p></div></details>
+<details><summary>3. In the names, P(u | q) = 0.757. Does that mean 75.7% of u's come after q?</summary><div><p>No. That is \(P(\text{q} \mid \text{u})\), which is 0.066. The two share the joint probability of "qu" but divide by different marginals: q is rare, u is not.</p></div></details>
+<details><summary>4. A disease affects 1 in 1,000 people. A test detects 99% of cases and has a 1% false-positive rate. You test positive. Roughly how worried should you be?</summary><div><p>In 100,000 people: 100 have the disease and 99 test positive; 99,900 do not, and 999 of them test positive. So about 99 / 1,098 ≈ 9% of positives are real. The base rate dominates.</p></div></details>
+<details><summary>5. Is the chain rule of probability an approximation?</summary><div><p>No. It follows directly from the definition of conditional probability and holds exactly for any sequence and any ordering. Approximations enter only when we estimate the factors, for example by truncating the history (the Markov assumption).</p></div></details>
+<details><summary>6. Why can't you score a sentence by counting how often it appears in a large corpus?</summary><div><p>Because almost every sentence you will ever need to score has never appeared, so its count is 0. The chain rule with approximate, generalizing factors is what lets a model give sensible probabilities to new text.</p></div></details>
+<details><summary>7. After each token, a model stops with probability 0.01, independently. What is the expected length of its output?</summary><div><p>The number of tokens before stopping follows a geometric distribution with expected value \((1-p)/p = 99\) tokens, plus the stop token itself if you count it. Real models' stop probabilities depend on context, so real lengths are far from geometric, as Figure 7 shows for names.</p></div></details>
+<details><summary>8. Two sentences have probabilities \(10^{-20}\) and \(10^{-25}\) under a model. Is the first one "better"?</summary><div><p>Not necessarily: if the second is longer, it has more factors below 1. Compare the average log-probability per token (or per byte, if the tokenizers differ), which is what the next posts define as the loss and perplexity.</p></div></details>
+<details><summary>9. How does setting a random seed make a model's sampled output repeatable, and why might it still differ between runs?</summary><div><p>The seed fixes the sequence of random numbers, so the same distributions produce the same samples. But if the distributions themselves change slightly, the samples can change too. Computers round every result slightly, so adding the same numbers in a different order can give a slightly different total, and the order a large computation uses can depend on how many other requests are being processed at the same time. Thinking Machines (2025) traced most of the variation in language models' answers, even with all randomness switched off, to exactly this.</p></div></details>
+<details><summary>10. Show that the Gumbel-max trick samples from the right distribution, at least for two outcomes.</summary><div><p>Outcome 1 wins if \(\log p_1 + g_1 > \log p_2 + g_2\). For standard Gumbel variables, \(g_1 - g_2\) has a logistic distribution, so \(P(g_2 - g_1 &lt; \log p_1 - \log p_2) = \sigma(\log(p_1/p_2)) = p_1/(p_1 + p_2) = p_1\), where \(\sigma\) is the logistic function. The general case follows from the fact that the maximum of Gumbel variables is again Gumbel.</p></div></details>
+<details><summary>11. Add-one smoothing gave every unseen letter pair a small probability. What does it do when the possible next symbols are 128,000 different words and the context is a few words long?</summary><div><p>It badly overweights the unseen: each context's row gets 128,000 imaginary counts, usually far more than its real counts, so the smoothed distribution is close to uniform and the data barely matters. This is one reason count-based models used more careful smoothing (backing off to shorter contexts when a long one has too few counts), and one reason models that share what they learn between similar contexts replaced them.</p></div></details>
+</section>
+
+<section id="learn-more">
+<h2>Learn more</h2>
+<div class="learn">
+<a href="https://www.youtube.com/watch?v=HZGCoVF3YvM"><span class="kind">video</span><span class="t">Bayes theorem, the geometry of changing beliefs</span><span class="who">3Blue1Brown</span></a>
+<a href="https://www.youtube.com/watch?v=lG4VkPoG3ko"><span class="kind">video</span><span class="t">The medical test paradox, and redesigning Bayes' rule</span><span class="who">3Blue1Brown</span></a>
+<a href="https://www.youtube.com/watch?v=8idr1WZ1A7Q"><span class="kind">video</span><span class="t">Binomial distributions: probabilities of probabilities</span><span class="who">3Blue1Brown</span></a>
+<a href="https://www.youtube.com/watch?v=9wCnvr7Xw4E"><span class="kind">video</span><span class="t">Bayes' Theorem, Clearly Explained!!!!</span><span class="who">StatQuest with Josh Starmer</span></a>
+<a href="https://www.youtube.com/watch?v=pYxNSUDSFH4"><span class="kind">video</span><span class="t">In Statistics, Probability is not Likelihood</span><span class="who">StatQuest with Josh Starmer</span></a>
+<a href="https://www.youtube.com/playlist?list=PL2SOU6wwxB0uwwH80KTQ6ht66KWxbzTIo"><span class="kind">course</span><span class="t">Statistics 110: Probability (full lectures)</span><span class="who">Joe Blitzstein, Harvard University</span></a>
+<a href="https://seeing-theory.brown.edu/"><span class="kind">interactive</span><span class="t">Seeing Theory: a visual introduction to probability and statistics</span><span class="who">Brown University</span></a>
+<a href="https://www.youtube.com/watch?v=PaCmpygFfXo"><span class="kind">video</span><span class="t">The spelled-out intro to language modeling: building makemore</span><span class="who">Andrej Karpathy</span></a>
+</div>
+<p>Next in the series: <strong>information</strong>, which turns these probabilities into a measure of surprise and gives us entropy and cross-entropy. The language model built from these ideas is in <span class="soon" title="Coming soon">Predicting the Next Character<small> (coming soon)</small></span>.</p>
+</section>
+
+<section id="references" class="refs">
+<h2>References</h2>
+<ol>
+<li>P.-S. Laplace. <em>Essai philosophique sur les probabilités</em>, 1814 (the rule of succession).</li>
+<li>R. P. Feynman. Cargo Cult Science. Caltech commencement address, 1974.</li>
+<li>C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger. <a href="https://arxiv.org/abs/1706.04599">On Calibration of Modern Neural Networks</a>. ICML 2017.</li>
+<li>S. Kadavath et al. <a href="https://arxiv.org/abs/2207.05221">Language Models (Mostly) Know What They Know</a>. 2022.</li>
+<li>OpenAI. <a href="https://arxiv.org/abs/2303.08774">GPT-4 Technical Report</a>. 2023 (calibration before and after post-training).</li>
+<li>OpenAI Cookbook. <a href="https://cookbook.openai.com/examples/using_logprobs">Using logprobs</a>. 2023.</li>
+<li>H. He. <a href="https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/">Defeating Nondeterminism in LLM Inference</a>. Thinking Machines Lab, 2025.</li>
+<li>C. J. Maddison, D. Tarlow, T. Minka. <a href="https://arxiv.org/abs/1411.0030">A* Sampling</a>. NeurIPS 2014; E. Jang, S. Gu, B. Poole. <a href="https://arxiv.org/abs/1611.01144">Categorical Reparameterization with Gumbel-Softmax</a>. ICLR 2017.</li>
+<li>A. Karpathy. <a href="https://github.com/karpathy/makemore">makemore</a>: the names dataset (MIT licence).</li>
+</ol>
+</section>
+
+<nav class="series-nav" aria-label="Series"><span class="empty"></span><a class="next" href="/blog/information/"><span>Next →</span>Basics: Information, Entropy and Cross-Entropy</a></nav>
+</article>
+</div>
+</main>
+<footer class="footer"><div class="wrap">
+<span>© 2026 Somshekar M · Static site, no trackers.</span>
+<span class="links"><a href="https://github.com/somshekar632000">GitHub</a><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a><a href="https://medium.com/@somshekarm241">Medium</a><a href="/feed.xml">RSS</a></span>
+</div></footer>
+</body></html>
