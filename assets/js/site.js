@@ -88,16 +88,23 @@
       chips.forEach(function (ch) { ch.classList.toggle("on", ch.getAttribute("data-filter") === active); });
       if (status) status.textContent = "Showing " + shown + " of " + cards.length + " posts";
     }
+    var bar = document.querySelector(".filters");
+    function toPosts(smooth) { if (bar) bar.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" }); }
     chips.forEach(function (ch) {
       ch.addEventListener("click", function () {
         var f = ch.getAttribute("data-filter");
         active = (active === f && f !== "all") ? "all" : f;
         apply();
+        // a series card sits above the posts: take the reader straight to them
+        if (ch.classList.contains("lvl") && active !== "all") { toPosts(true); try { history.replaceState(null, "", "#" + active); } catch (e) {} }
       });
     });
     if (input) input.addEventListener("input", apply);
     var hash = location.hash.slice(1);
-    if (hash && chips.some(function (c) { return c.getAttribute("data-filter") === hash; })) active = hash;
+    var fromHash = hash && chips.some(function (c) { return c.getAttribute("data-filter") === hash; });
+    if (fromHash) active = hash;
     apply();
+    // a link such as /blog/#basics lands on the posts, not on the series card that shares the id
+    if (fromHash) { setTimeout(function () { toPosts(false); }, 60); window.addEventListener("load", function () { setTimeout(function () { toPosts(false); }, 60); }); }
   }
 })();
