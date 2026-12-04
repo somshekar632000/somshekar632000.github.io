@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Basics: Likelihood and Loss Functions · Rank Zero</title>
-<meta name="description" content="A model is a recipe with numbers in it, and somebody has to choose the numbers. The answer that has held up for a century is: choose the ones under which the data you actually saw is least surprising. This post builds that idea, maximum likelihood, from a single coin, shows why it turns into the cross-entropy loss and why counting is its exact answer for the bigram model, and then asks why not some other score. Accuracy, absolute error and squared error each fail in a way you can see.">
+<meta name="description" content="Likelihood and maximum likelihood, from one coin to the cross-entropy loss, and why accuracy, absolute error and squared error make worse losses.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="Somshekar M">
 <link rel="canonical" href="https://somshekar632000.github.io/blog/likelihood/">
-<meta property="og:type" content="article">
+<meta property="og:type" content="article"><meta property="article:published_time" content="2026-11-26T00:00:00+05:30"><meta property="article:modified_time" content="2026-11-26T00:00:00+05:30"><meta property="article:author" content="https://somshekar632000.github.io/"><meta property="article:tag" content="Basics"><meta property="article:tag" content="Likelihood"><meta property="article:tag" content="Loss functions"><meta property="article:tag" content="Maximum likelihood"><meta property="article:tag" content="Cross-entropy">
 <meta property="og:site_name" content="Rank Zero">
 <meta property="og:title" content="Basics: Likelihood and Loss Functions · Rank Zero">
-<meta property="og:description" content="A model is a recipe with numbers in it, and somebody has to choose the numbers. The answer that has held up for a century is: choose the ones under which the data you actually saw is least surprising. This post builds that idea, maximum likelihood, from a single coin, shows why it turns into the cross-entropy loss and why counting is its exact answer for the bigram model, and then asks why not some other score. Accuracy, absolute error and squared error each fail in a way you can see.">
+<meta property="og:description" content="Likelihood and maximum likelihood, from one coin to the cross-entropy loss, and why accuracy, absolute error and squared error make worse losses.">
 <meta property="og:url" content="https://somshekar632000.github.io/blog/likelihood/">
 <meta property="og:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
 <meta property="og:image:type" content="image/png">
@@ -19,7 +20,7 @@
 <meta property="og:image:alt" content="Rank Zero: language models, from the basics up. A figure from the series, showing the likelihood of a coin&#x27;s bias.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Basics: Likelihood and Loss Functions · Rank Zero">
-<meta name="twitter:description" content="A model is a recipe with numbers in it, and somebody has to choose the numbers. The answer that has held up for a century is: choose the ones under which the data you actually saw is least surprising. This post builds that idea, maximum likelihood, from a single coin, shows why it turns into the cross-entropy loss and why counting is its exact answer for the bigram model, and then asks why not some other score. Accuracy, absolute error and squared error each fail in a way you can see.">
+<meta name="twitter:description" content="Likelihood and maximum likelihood, from one coin to the cross-entropy loss, and why accuracy, absolute error and squared error make worse losses.">
 <meta name="twitter:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
 <link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
@@ -29,6 +30,7 @@
 <link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script defer src="/assets/js/site.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Basics: Likelihood and Loss Functions","description":"Likelihood and maximum likelihood, from one coin to the cross-entropy loss, and why accuracy, absolute error and squared error make worse losses.","url":"https://somshekar632000.github.io/blog/likelihood/","mainEntityOfPage":{"@type":"WebPage","@id":"https://somshekar632000.github.io/blog/likelihood/"},"image":["https://somshekar632000.github.io/assets/img/og-rank-zero.png"],"datePublished":"2026-11-26T00:00:00+05:30","dateModified":"2026-11-26T00:00:00+05:30","author":{"@type":"Person","name":"Somshekar M","url":"https://somshekar632000.github.io/","sameAs":["https://github.com/somshekar632000","https://www.linkedin.com/in/somshekar-m","https://medium.com/@somshekarm241"]},"inLanguage":"en","keywords":"Basics, Likelihood, Loss functions, Maximum likelihood, Cross-entropy","timeRequired":"PT37M","isPartOf":{"@type":"Blog","name":"Rank Zero","url":"https://somshekar632000.github.io/blog/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://somshekar632000.github.io/"},{"@type":"ListItem","position":2,"name":"Rank Zero","item":"https://somshekar632000.github.io/blog/"},{"@type":"ListItem","position":3,"name":"Basics: Likelihood and Loss Functions","item":"https://somshekar632000.github.io/blog/likelihood/"}]}]}</script>
 </head>
 <body>
 <header class="nav"><div class="nav-inner">
@@ -56,7 +58,7 @@
 
 <section id="start">
 <p>The last three posts built a way to score a model: how surprised it is by real data (cross-entropy), how that reads as a die (perplexity), and why only text it has never seen counts. Scoring is half the job. The other half is the reason a model has a score in the first place: a model is a recipe with numbers in it, and somebody has to choose the numbers.</p>
-<p>A coin that lands heads with chance \(\theta\) has one number. The bigram table of the names has up to 27 × 27 = 729. A modern language model has billions. All of them have to come from somewhere, and "choose the numbers under which the data you saw is least surprising" is an answer that is both simple and, as the second half of this post shows, hard to replace. It is called <strong>maximum likelihood</strong>, and its everyday face is the <strong>loss</strong>: the number that, with luck, falls in every training log.</p>
+<p>A coin that lands heads with chance \(\theta\) has one number. The table of the bigram model of the names (how likely each letter is to follow each other letter) has up to 27 × 27 = 729 numbers. A modern language model has billions. All of them have to come from somewhere, and "choose the numbers under which the data you saw is least surprising" is an answer that is both simple and, as the second half of this post shows, hard to replace. It is called <strong>maximum likelihood</strong>, and its everyday face is the <strong>loss</strong>: the number that, with luck, falls in every training log.</p>
 <p>Then a second question, which is where a lot of beginners get stuck: why this score and not another? Accuracy is simpler to explain. Squared error is what most people reach for first. Both can be shown, with a live figure each, to ask for the wrong thing.</p>
 <div class="callout start"><span class="label">before you start</span>
 <p><strong>You should know:</strong> probability, independence, the chain rule, counting to estimate probabilities, add-one smoothing and underflow (<a href="/blog/probability/">Basics: Probability</a>); surprise, entropy, cross-entropy, KL divergence and Gibbs' inequality (<a href="/blog/information/">Basics: Information</a>); perplexity and held-out data (<a href="/blog/perplexity/">Basics: Perplexity</a>).</p>
@@ -374,7 +376,7 @@ tensor(0.0851)</div>
 <li><strong>Batches.</strong> Models are trained on a few examples at a time, and the loss of a batch is an average of the examples in it. How the average is taken, how the batch size changes training, and what gradient accumulation is, are the subject of a later post.</li>
 <li><strong>Tokens.</strong> Real language models cut text into pieces called tokens, with vocabularies of tens of thousands of them. A model that starts out choosing among 50,257 equally likely pieces starts at a loss of \(\ln 50{,}257 = 10.82\) nats.</li>
 <li><strong>Regression and squared error.</strong> When the thing to predict is a number rather than a choice among options, squared error is what maximum likelihood becomes if you assume the errors are bell-shaped. So squared error is not a rival to the likelihood idea; it is the same idea for a different kind of data.</li>
-<li><strong>Generalisation.</strong> The gap between training loss and held-out loss, the tools to shrink it and the signals that it is growing, get their own post.</li>
+<li><strong>Generalisation.</strong> The gap between training loss and held-out loss, the tools to shrink it and the signals that it is growing, are covered later in the series, with the training posts.</li>
 </ul>
 </section>
 

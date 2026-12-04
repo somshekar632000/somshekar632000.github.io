@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Basics: Probability · Rank Zero</title>
-<meta name="description" content="A language model is a machine that answers one question over and over: how likely is each possible next symbol? This post builds the ideas behind that question from coin flips up: what a probability is, distributions as a stick of length 1, conditioning as zooming in, Bayes&#x27; rule with 10,000 posts, the chain rule that scores a whole sentence, and expected values. Every figure is a narrated animation you can step through, then play with.">
+<meta name="description" content="Probability from coin flips to language models: distributions, conditioning, Bayes&#x27; rule, the chain rule and expected value, with interactive figures.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="Somshekar M">
 <link rel="canonical" href="https://somshekar632000.github.io/blog/probability/">
-<meta property="og:type" content="article">
+<meta property="og:type" content="article"><meta property="article:published_time" content="2026-11-22T00:00:00+05:30"><meta property="article:modified_time" content="2026-11-22T00:00:00+05:30"><meta property="article:author" content="https://somshekar632000.github.io/"><meta property="article:tag" content="Basics"><meta property="article:tag" content="Probability"><meta property="article:tag" content="Bayes&#x27; rule"><meta property="article:tag" content="Chain rule"><meta property="article:tag" content="Sampling">
 <meta property="og:site_name" content="Rank Zero">
 <meta property="og:title" content="Basics: Probability · Rank Zero">
-<meta property="og:description" content="A language model is a machine that answers one question over and over: how likely is each possible next symbol? This post builds the ideas behind that question from coin flips up: what a probability is, distributions as a stick of length 1, conditioning as zooming in, Bayes&#x27; rule with 10,000 posts, the chain rule that scores a whole sentence, and expected values. Every figure is a narrated animation you can step through, then play with.">
+<meta property="og:description" content="Probability from coin flips to language models: distributions, conditioning, Bayes&#x27; rule, the chain rule and expected value, with interactive figures.">
 <meta property="og:url" content="https://somshekar632000.github.io/blog/probability/">
 <meta property="og:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
 <meta property="og:image:type" content="image/png">
@@ -19,7 +20,7 @@
 <meta property="og:image:alt" content="Rank Zero: language models, from the basics up. A figure from the series, showing the likelihood of a coin&#x27;s bias.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Basics: Probability · Rank Zero">
-<meta name="twitter:description" content="A language model is a machine that answers one question over and over: how likely is each possible next symbol? This post builds the ideas behind that question from coin flips up: what a probability is, distributions as a stick of length 1, conditioning as zooming in, Bayes&#x27; rule with 10,000 posts, the chain rule that scores a whole sentence, and expected values. Every figure is a narrated animation you can step through, then play with.">
+<meta name="twitter:description" content="Probability from coin flips to language models: distributions, conditioning, Bayes&#x27; rule, the chain rule and expected value, with interactive figures.">
 <meta name="twitter:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
 <link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
@@ -29,6 +30,7 @@
 <link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script defer src="/assets/js/site.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Basics: Probability","description":"Probability from coin flips to language models: distributions, conditioning, Bayes' rule, the chain rule and expected value, with interactive figures.","url":"https://somshekar632000.github.io/blog/probability/","mainEntityOfPage":{"@type":"WebPage","@id":"https://somshekar632000.github.io/blog/probability/"},"image":["https://somshekar632000.github.io/assets/img/og-rank-zero.png"],"datePublished":"2026-11-22T00:00:00+05:30","dateModified":"2026-11-22T00:00:00+05:30","author":{"@type":"Person","name":"Somshekar M","url":"https://somshekar632000.github.io/","sameAs":["https://github.com/somshekar632000","https://www.linkedin.com/in/somshekar-m","https://medium.com/@somshekarm241"]},"inLanguage":"en","keywords":"Basics, Probability, Bayes' rule, Chain rule, Sampling","timeRequired":"PT30M","isPartOf":{"@type":"Blog","name":"Rank Zero","url":"https://somshekar632000.github.io/blog/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://somshekar632000.github.io/"},{"@type":"ListItem","position":2,"name":"Rank Zero","item":"https://somshekar632000.github.io/blog/"},{"@type":"ListItem","position":3,"name":"Basics: Probability","item":"https://somshekar632000.github.io/blog/probability/"}]}]}</script>
 </head>
 <body>
 <header class="nav"><div class="nav-inner">
@@ -146,7 +148,7 @@
 
 <section id="conditional">
 <h2>Joint, marginal and conditional probability</h2>
-<p>"The letter after q" is already a statement with a condition in it. To work with conditions properly, we need to look at pairs. Take every pair of neighbouring symbols in the names (with "." marking the start and the end of each name, so ".emma." gives .e, em, mm, ma and a.). There are 228,146 such pairs. Three different probabilities can be asked about them, and the figure below shows each as an area.</p>
+<p>"The letter after q" is already a statement with a condition in it. To work with conditions properly, we need to look at pairs. Take every pair of neighbouring symbols in the names (with "." marking the start and the end of each name, so ".emma." gives .e, em, mm, ma and a.). There are 228,146 such pairs. A pair of neighbouring symbols is called a <strong>bigram</strong> (a "gram" is a unit of text, here a single letter, and "bi" means two; one symbol on its own is a <em>unigram</em>, three in a row a <em>trigram</em>, and in general a sequence of \(n\) symbols is an <em>n-gram</em>). Three different probabilities can be asked about them, and the figure below shows each as an area.</p>
 <figure class="fig wide" data-fig="pb-mosaic">
 <div class="fig-stage"><canvas></canvas></div>
 <div class="fig-steps"></div>
@@ -238,9 +240,9 @@ if independent    = 1.6e-05</div>
 <p>The figure tells the whole story of language modelling in six steps:</p>
 <ol>
 <li><strong>Exact, but brittle.</strong> Counting each factor from the full history recovers exactly how often a name appears: for emma, 2 of 32,033 names. But any name with a history never seen before gets probability 0. somshekar fails at its fourth letter. Seven names in the list start with "som" (Soma twice, Somi, Som, Somaya, Sommer and Somtochukwu), and not one of them continues with an s. As the person whose name this is, I can report that being told by a model that you have probability zero is a humbling experience. It is also a fair one: counting can only score what it has already seen.</li>
-<li><strong>The Markov assumption.</strong> Answer each question using only the last few symbols: \(P(x_t \mid x_{&lt;t}) \approx P(x_t \mid x_{t-1})\). This is an approximation, and it generalizes: somshekar now gets a small, non-zero probability.</li>
-<li><strong>Independence is too strong.</strong> With no context at all, every ordering of the same letters gets the same probability. The anagram kshoaesmr is, as far as this model is concerned, exactly as good a name as somshekar. Ask any parent whether that is true.</li>
-<li><strong>More context, better judgement.</strong> With one letter of context the real name is 108 times more probable than its anagram; with two letters, 280 times.</li>
+<li><strong>The Markov assumption.</strong> Answer each question using only the last few symbols: \(P(x_t \mid x_{&lt;t}) \approx P(x_t \mid x_{t-1})\). This is an approximation, and it generalizes: somshekar now gets a small, non-zero probability. A model that predicts each letter from only the one before it is called a <strong>bigram model</strong>: it is nothing more than the bigram counts turned into probabilities, a table that says, for each letter, how likely every other letter is to come next. It is the running example of this series.</li>
+<li><strong>Independence is too strong.</strong> With no context at all (a <strong>unigram model</strong>), every ordering of the same letters gets the same probability. The anagram kshoaesmr is, as far as this model is concerned, exactly as good a name as somshekar. Ask any parent whether that is true.</li>
+<li><strong>More context, better judgement.</strong> With one letter of context the real name is 108 times more probable than its anagram; with two letters (a trigram model), 280 times.</li>
 </ol>
 <p>A <strong>language model</strong> is any method for estimating the factors \(P(x_t \mid x_{&lt;t})\). Count tables (n-gram models) estimate them by counting short contexts; neural networks estimate them from the whole context, by learning which features of the history matter. A model that produces one factor at a time, each conditioned on everything before, is called <strong>autoregressive</strong>; GPT, Llama and Gemma all are.</p>
 <p>Notice the numbers in Figure 5: around \(10^{-13}\) for a ten-letter name. The probability of a sequence shrinks with every factor, so long texts have astronomically small probabilities, and multiplying them underflows a computer's arithmetic. That is why models work with sums of logarithms instead, and compare texts <em>per symbol</em> rather than as wholes. <span class="soon" title="Coming soon">Predicting the Next Character<small> (coming soon)</small></span> takes this up.</p>
@@ -290,7 +292,7 @@ if independent    = 1.6e-05</div>
 <div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
 <span class="readout"></span>
 </div>
-<figcaption><span class="fig-num">Figure 7</span>How long names are, and how long two models think they are. Blue: the real names. Orange: a model that stops after every letter with the same probability. Pink: 20,000 names generated by the bigram model of the next post, sampled in your browser. The dashed line is the expected value.</figcaption>
+<figcaption><span class="fig-num">Figure 7</span>How long names are, and how long two models think they are. Blue: the real names. Orange: a model that stops after every letter with the same probability. Pink: 20,000 names generated by the bigram model, sampled in your browser. The dashed line is the expected value.</figcaption>
 </figure>
 <p>The <strong>expected value</strong> (or mean) of a random variable \(X\) is the average of its values, each weighted by its probability:</p>
 <div class="eq">\[\mathbb{E}[X] = \sum_x x\, P(X = x)\]</div>

@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Basics: Perplexity · Rank Zero</title>
-<meta name="description" content="&quot;The model has a cross-entropy of 3.54 bits per letter&quot; means nothing to most people. &quot;It is as unsure as someone rolling an 11.6-sided die&quot; means something to everyone. Perplexity is that translation. This post builds it from fair dice, shows why it is a geometric mean, why the same model can have a perplexity of 11.6 or of 39 million depending on how you count, and why only perplexity on text the model has never seen is worth reporting.">
+<meta name="description" content="What perplexity means: the number of equally likely choices a language model is unsure between, built from fair dice, with real numbers on names.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
 <meta name="author" content="Somshekar M">
 <link rel="canonical" href="https://somshekar632000.github.io/blog/perplexity/">
-<meta property="og:type" content="article">
+<meta property="og:type" content="article"><meta property="article:published_time" content="2026-11-22T00:00:00+05:30"><meta property="article:modified_time" content="2026-11-22T00:00:00+05:30"><meta property="article:author" content="https://somshekar632000.github.io/"><meta property="article:tag" content="Basics"><meta property="article:tag" content="Perplexity"><meta property="article:tag" content="Evaluation"><meta property="article:tag" content="Held-out data">
 <meta property="og:site_name" content="Rank Zero">
 <meta property="og:title" content="Basics: Perplexity · Rank Zero">
-<meta property="og:description" content="&quot;The model has a cross-entropy of 3.54 bits per letter&quot; means nothing to most people. &quot;It is as unsure as someone rolling an 11.6-sided die&quot; means something to everyone. Perplexity is that translation. This post builds it from fair dice, shows why it is a geometric mean, why the same model can have a perplexity of 11.6 or of 39 million depending on how you count, and why only perplexity on text the model has never seen is worth reporting.">
+<meta property="og:description" content="What perplexity means: the number of equally likely choices a language model is unsure between, built from fair dice, with real numbers on names.">
 <meta property="og:url" content="https://somshekar632000.github.io/blog/perplexity/">
 <meta property="og:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
 <meta property="og:image:type" content="image/png">
@@ -19,7 +20,7 @@
 <meta property="og:image:alt" content="Rank Zero: language models, from the basics up. A figure from the series, showing the likelihood of a coin&#x27;s bias.">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Basics: Perplexity · Rank Zero">
-<meta name="twitter:description" content="&quot;The model has a cross-entropy of 3.54 bits per letter&quot; means nothing to most people. &quot;It is as unsure as someone rolling an 11.6-sided die&quot; means something to everyone. Perplexity is that translation. This post builds it from fair dice, shows why it is a geometric mean, why the same model can have a perplexity of 11.6 or of 39 million depending on how you count, and why only perplexity on text the model has never seen is worth reporting.">
+<meta name="twitter:description" content="What perplexity means: the number of equally likely choices a language model is unsure between, built from fair dice, with real numbers on names.">
 <meta name="twitter:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
 <link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
@@ -29,6 +30,7 @@
 <link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
 <script defer src="/assets/js/site.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Basics: Perplexity","description":"What perplexity means: the number of equally likely choices a language model is unsure between, built from fair dice, with real numbers on names.","url":"https://somshekar632000.github.io/blog/perplexity/","mainEntityOfPage":{"@type":"WebPage","@id":"https://somshekar632000.github.io/blog/perplexity/"},"image":["https://somshekar632000.github.io/assets/img/og-rank-zero.png"],"datePublished":"2026-11-22T00:00:00+05:30","dateModified":"2026-11-22T00:00:00+05:30","author":{"@type":"Person","name":"Somshekar M","url":"https://somshekar632000.github.io/","sameAs":["https://github.com/somshekar632000","https://www.linkedin.com/in/somshekar-m","https://medium.com/@somshekarm241"]},"inLanguage":"en","keywords":"Basics, Perplexity, Evaluation, Held-out data","timeRequired":"PT19M","isPartOf":{"@type":"Blog","name":"Rank Zero","url":"https://somshekar632000.github.io/blog/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://somshekar632000.github.io/"},{"@type":"ListItem","position":2,"name":"Rank Zero","item":"https://somshekar632000.github.io/blog/"},{"@type":"ListItem","position":3,"name":"Basics: Perplexity","item":"https://somshekar632000.github.io/blog/perplexity/"}]}]}</script>
 </head>
 <body>
 <header class="nav"><div class="nav-inner">
@@ -55,7 +57,7 @@
 
 
 <section id="start">
-<p>The previous post ended with a table: a uniform model of the names costs 4.75 bits per letter, a model of letter frequencies 4.07, and the bigram model 3.54. Those numbers are exactly right and almost impossible to feel. Is 3.54 bits good? Is the difference between 4.07 and 3.54 a lot? Nobody has an intuition for fractions of a bit.</p>
+<p>The previous post ended with a table: a uniform model of the names costs 4.75 bits per letter, a model of letter frequencies 4.07, and the bigram model (each letter predicted from the one before it) 3.54. Those numbers are exactly right and almost impossible to feel. Is 3.54 bits good? Is the difference between 4.07 and 3.54 a lot? Nobody has an intuition for fractions of a bit.</p>
 <p>Everybody has an intuition for dice. A die with 27 sides is hard to predict; a die with 2 sides, much less so. Perplexity turns every one of those bit counts into a die. It is the most widely reported number in language modelling, and also one of the most often misread, so this post builds it carefully.</p>
 <div class="callout start"><span class="label">before you start</span>
 <p><strong>You should know:</strong> probability distributions and the chain rule (<a href="/blog/probability/">Basics: Probability</a>), and surprise, entropy and cross-entropy in bits (<a href="/blog/information/">Basics: Information</a>).</p>
