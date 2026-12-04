@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basics: Growth Rates, Logarithms and Power Laws · Rank Zero</title>
+<meta name="description" content="Growth rates, logarithms and power laws: what quadratic and exponential mean, and how to read a log-log scaling plot without being fooled.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Somshekar M">
+<link rel="canonical" href="https://somshekar632000.github.io/blog/growth/">
+<meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-04T00:00:00+05:30"><meta property="article:modified_time" content="2026-12-04T00:00:00+05:30"><meta property="article:author" content="https://somshekar632000.github.io/"><meta property="article:tag" content="Basics"><meta property="article:tag" content="Growth rates"><meta property="article:tag" content="Logarithms"><meta property="article:tag" content="Power laws"><meta property="article:tag" content="Scaling laws">
+<meta property="og:site_name" content="Rank Zero">
+<meta property="og:title" content="Basics: Growth Rates, Logarithms and Power Laws · Rank Zero">
+<meta property="og:description" content="Growth rates, logarithms and power laws: what quadratic and exponential mean, and how to read a log-log scaling plot without being fooled.">
+<meta property="og:url" content="https://somshekar632000.github.io/blog/growth/">
+<meta property="og:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Rank Zero: language models, from the basics up. A figure from the series, showing the likelihood of a coin&#x27;s bias.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Basics: Growth Rates, Logarithms and Power Laws · Rank Zero">
+<meta name="twitter:description" content="Growth rates, logarithms and power laws: what quadratic and exponential mean, and how to read a log-log scaling plot without being fooled.">
+<meta name="twitter:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
+<link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="/assets/js/site.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Basics: Growth Rates, Logarithms and Power Laws","description":"Growth rates, logarithms and power laws: what quadratic and exponential mean, and how to read a log-log scaling plot without being fooled.","url":"https://somshekar632000.github.io/blog/growth/","mainEntityOfPage":{"@type":"WebPage","@id":"https://somshekar632000.github.io/blog/growth/"},"image":["https://somshekar632000.github.io/assets/img/og-rank-zero.png"],"datePublished":"2026-12-04T00:00:00+05:30","dateModified":"2026-12-04T00:00:00+05:30","author":{"@type":"Person","name":"Somshekar M","url":"https://somshekar632000.github.io/","sameAs":["https://github.com/somshekar632000","https://www.linkedin.com/in/somshekar-m","https://medium.com/@somshekarm241"]},"inLanguage":"en","keywords":"Basics, Growth rates, Logarithms, Power laws, Scaling laws","timeRequired":"PT30M","isPartOf":{"@type":"Blog","name":"Rank Zero","url":"https://somshekar632000.github.io/blog/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://somshekar632000.github.io/"},{"@type":"ListItem","position":2,"name":"Rank Zero","item":"https://somshekar632000.github.io/blog/"},{"@type":"ListItem","position":3,"name":"Basics: Growth Rates, Logarithms and Power Laws","item":"https://somshekar632000.github.io/blog/growth/"}]}]}</script>
+</head>
+<body>
+<header class="nav"><div class="nav-inner">
+<a class="nav-logo" href="/"><span class="dot"></span>somshekar<span class="rank">@rank0</span></a>
+<button class="nav-menu" type="button" aria-label="Menu">☰</button>
+<ul class="nav-links">
+<li><a href="/">Home</a></li><li><a href="/blog/" class="on">Rank Zero</a></li><li><a href="/#projects">Projects</a></li>
+<li><a href="https://github.com/somshekar632000">GitHub</a></li><li><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a></li>
+<li><button class="theme-btn" type="button" aria-label="Toggle light and dark theme">☀</button></li>
+</ul></div></header>
+<script defer src="/assets/js/fig.js"></script><script defer src="/assets/js/figures/growth.js"></script>
+<main>
+<header class="article-head" style="--c: var(--text-2)"><div class="wrap">
+<p class="eyebrow"><a href="/blog/#basics">Basics · 06</a></p>
+<h1>Basics: Growth Rates, Logarithms and Power Laws</h1>
+<p class="dek">Everything in the rest of this series grows with something: a table with its context, a cost with its input, a loss with its data, a chance of success with the number of steps. This post is the vocabulary for that. It shows what &quot;quadratic&quot; and &quot;exponential&quot; really mean, how to read a log-log plot without being fooled, why a straight line on one proves less than it seems, and why a scaling law that fits to 99% can still miss its prediction by 12%.</p>
+<div class="meta"><span>Somshekar M</span><span>Published <time datetime="2026-12-04">December 4, 2026</time></span><span>30 min read</span></div>
+<div class="tag-row" style="margin-top:12px"><span class="tag">Basics</span><span class="tag">Growth rates</span><span class="tag">Logarithms</span><span class="tag">Power laws</span><span class="tag">Scaling laws</span></div>
+
+</div></header>
+<div class="article-layout" style="--c: var(--text-2)">
+<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol><li><a href="#shapes">The one question: what happens when the input doubles?</a></li><li><a href="#logs">Logarithms: the inverse of growth</a></li><li><a href="#exponential">Exponential growth is everywhere you do not want it</a></li><li><a href="#axes">Reading a log axis: what a straight line means</a></li><li><a href="#scaling">A scaling law you can run in your browser</a></li><li><a href="#confusions">Ways to fool yourself</a></li><li><a href="#ahead">Looking ahead</a></li><li><a href="#takeaways">Key takeaways</a></li><li><a href="#questions">Questions</a></li><li><a href="#learn-more">Learn more</a></li><li><a href="#references">References</a></li></ol></nav>
+<article class="prose">
+
+
+<section id="start">
+<p>Sooner or later every idea in machine learning turns into a sentence of the form "this gets bigger when that gets bigger". The count table of the first posts needs more rows when the context gets longer. The cost of comparing every word with every other one gets bigger when the text gets longer. The loss of a model gets smaller when it sees more data. The chance that a long task goes right gets smaller when the task has more steps. Each sentence is true, and each one hides a different <em>shape</em> of "bigger". The shape is what decides whether a plan is feasible, and it is rarely taught as a topic in its own right.</p>
+<p>This post teaches the shapes: linear, quadratic, exponential and logarithmic, and the one that matters most for modern models, the power law. It also teaches the skill that goes with them, reading a graph drawn on logarithmic axes, which is where most scaling results in this field are plotted. The examples are the ones you already have: the names, the Kannada words, the bigram tables, and two real text samples. No result in this post is made up. One of them, a scaling law you can run in your browser, comes with a warning that it fits well and still predicts badly.</p>
+<div class="callout start"><span class="label">before you start</span>
+<p><strong>You should know:</strong> probabilities and the chain rule (<a href="/blog/probability/">Basics: Probability</a>), bits and logarithms as a measure of surprise (<a href="/blog/information/">Basics: Information</a>), perplexity as the number of equally likely choices (<a href="/blog/perplexity/">Basics: Perplexity</a>), the loss and the held-out data it must be measured on (<a href="/blog/likelihood/">Basics: Likelihood and Loss Functions</a>), and the exponential function from <a href="/blog/softmax/">Basics: Logits, Softmax and Temperature</a>. A logarithm answers the question "to what power must I raise the base to get this number?": \(\log_2 8 = 3\) because \(2^3 = 8\).</p>
+<p><strong>You will learn:</strong> the five growth shapes and the one question that tells them apart; what "big-O" means and what it hides; why logarithms are the inverse of growth and where they turn up (yes/no questions, digits, bits); what exponential growth does to a table, a chain of steps and a probability; how to read semi-log and log-log plots, and what the slope of a straight line means; Zipf's law on real English and Kannada text; how to run and fit a scaling law yourself, and why to be careful with its predictions; and how the loss floor, the entropy of the data, enters.</p>
+<p><strong>How to read the figures:</strong> each is a narrated animation. Use <b>Next</b>, the arrow keys or <b>Play</b>; afterwards the controls are yours.</p>
+</div>
+<div class="callout insight"><span class="label">the whole post in one paragraph</span>
+<p>To compare growth rates, ask what happens to the cost when the input <strong>doubles</strong>: it gains a constant (logarithmic), doubles (linear), quadruples (quadratic) or is multiplied by a growing factor (exponential). A logarithm is the inverse of growth, counting how many doublings, digits or yes/no questions a number is worth, and it is why enormous ranges fit on one page. On a log-vertical plot an exponential is a straight line; on a log-log plot a power law \(y = c\,x^{-a}\) is a straight line whose slope is its exponent. Real text follows such a law (Zipf's law, with slopes \(-0.87\) in English and \(-0.73\) in Kannada here), and so does the loss of a model with more data, but a straight-looking log-log plot is weaker evidence than it appears, and a fitted line can extrapolate badly. Exponential decay is the shape of long chains: a step that is right 99% of the time gives a 100-step chain a 37% chance, and a name's probability falls by a factor of about 11 per letter, which is the perplexity.</p>
+</div>
+</section>
+
+<section id="shapes">
+<h2>The one question: what happens when the input doubles?</h2>
+<p>Suppose a method takes \(n\) things as input and does some amount of work, which we will call its <strong>cost</strong>. It might be time, or memory. The honest way to describe how the cost grows is not a formula but a response to a question: <em>if I double \(n\), what happens to the cost?</em> The answers sort methods into families.</p>
+<figure class="fig wide" data-fig="gr-race">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="view"><button type="button" data-value="lin" class="on">linear axes</button><button type="button" data-value="semi">log vertical axis</button><button type="button" data-value="log">log-log</button></div>
+<label class="ctl">input size n <input type="range" data-param="n" min="2" max="32" step="1" value="16" data-format="int"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 1</span>Six growth rates against the input size \(n\), from 2 to 64. The table gives each cost at the marked \(n\) and what happens to it when \(n\) doubles. Drag the marker, and switch the axes: on a logarithmic vertical axis the exponential is a straight line, and on a log-log plot the powers of \(n\) are.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tr><th>Family</th><th>Cost</th><th>When the input doubles…</th><th>A familiar case</th></tr>
+<tr><td>logarithmic</td><td class="num">\(\log n\)</td><td>the cost goes up by a <em>constant</em> (one more step)</td><td>finding one item among \(n\) with yes/no questions</td></tr>
+<tr><td>linear</td><td class="num">\(n\)</td><td>the cost doubles</td><td>reading a text once</td></tr>
+<tr><td>"n log n"</td><td class="num">\(n \log n\)</td><td>a little more than doubles (2.2 at \(n = 1000\))</td><td>sorting a list</td></tr>
+<tr><td>quadratic</td><td class="num">\(n^2\)</td><td>quadruples</td><td>comparing every item with every other</td></tr>
+<tr><td>cubic</td><td class="num">\(n^3\)</td><td>grows 8-fold</td><td>multiplying two \(n \times n\) tables of numbers the plain way</td></tr>
+<tr><td>exponential</td><td class="num">\(2^n\)</td><td>is multiplied by the <em>whole current cost</em> (squared)</td><td>trying every yes/no combination of \(n\) switches</td></tr>
+</table></div>
+<p>The last row is the one to feel. Doubling \(n\) in \(2^n\) does not multiply the cost by a fixed number. It squares it: \(2^{16} = 65{,}536\) becomes \(2^{32} = 4{,}294{,}967{,}296\). That is why an exponential cost does not get more expensive in the usual sense; it becomes impossible. Thirty switches have about a billion settings; a hundred switches have about \(10^{30}\).</p>
+<h3>Big-O, and what it leaves out</h3>
+<p>The notation you will see for these families is <strong>big-O</strong>: a method with cost \(O(n^2)\) ("order \(n\) squared") is one whose cost, for large enough \(n\), is at most some constant times \(n^2\). It throws away two things on purpose: the constant, and the behaviour for small \(n\). That makes it a statement about the <em>long run</em>, and the long run can be a long way off. A method that costs \(1000\,n \log_2 n\) and one that costs \(n^2\) are in different families, but the second is cheaper for every \(n\) below 13,747. The last step of Figure 1 shows the same effect between \(n^3\) and \(2^n\): the exponential is the bigger one only from \(n = 10\) on. Growth rate tells you who wins <em>eventually</em>. Which side of the crossover you live on is a separate question, and often the one that matters.</p>
+<p>The same words apply to <strong>memory</strong> (often called <em>space</em>) as to time. "Quadratic in the length of the text" can describe how many operations a method does, or how many numbers it must hold at once, and the two can be different families for the same method. Later in the series that distinction explains a great deal about how long-text models are built.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="k">def</span><span class="w"> </span><span class="nf">count_pairs</span><span class="p">(</span><span class="n">items</span><span class="p">):</span>                      <span class="c1"># every item against every later item</span>
+    <span class="n">count</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">items</span><span class="p">)):</span>
+            <span class="n">count</span> <span class="o">+=</span> <span class="mi">1</span>
+    <span class="k">return</span> <span class="n">count</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">count_pairs</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">))))</span>
+</code></pre></div>
+<div class="outbox">10 45
+100 4950
+1000 499500</div>
+<p>The count is \(n(n-1)/2\), quadratic. Ten times as many items made it 110 times bigger, the 100-fold of \(n^2\) plus a little. For a text of a million symbols, comparing every position with every other means about \(5 \times 10^{11}\) comparisons. Nothing in that sentence says the method is bad, only that its cost has a shape, and now you can tell what shape.</p>
+</section>
+
+<section id="logs">
+<h2>Logarithms: the inverse of growth</h2>
+<p>Exponential growth asks "what is the result of doubling \(k\) times?", and the answer is \(2^k\). A <strong>logarithm</strong> turns the question around: "how many doublings does it take to reach this number?". So \(\log_2 1000 \approx 10\), because ten doublings take 1 to 1,024. The logarithm of a number is, roughly, its <em>size measured in repeated steps</em>, and this explains every place where logs have turned up in this series already.</p>
+<ul>
+<li><strong>Yes/no questions.</strong> To find one item among \(n\), each question can at best halve the candidates, so you need \(\log_2 n\) questions. That is the whole content of Basics 2: a number of bits is a number of yes/no questions. Finding one person among 8 billion takes 33 questions, because \(2^{33} \approx 8.6\) billion. <em>Doubling the number of items adds one question.</em> That is what "logarithmic" means in the table above.</li>
+<li><strong>Digits.</strong> The number of digits of a number is about its base-10 logarithm: 1,000 has 4 digits and \(\log_{10} 1000 = 3\). The likelihood of the names under the bigram model in Basics 4, \(10^{-243{,}150}\), is a decimal point followed by 243,149 zeros, and it is perfectly describable in a few characters because we wrote down its logarithm instead.</li>
+<li><strong>Products become sums.</strong> \(\log(ab) = \log a + \log b\), the identity behind log-likelihood, behind adding evidence in Basics 5, and behind the fact that a sequence's surprise is the sum of its parts.</li>
+<li><strong>The base only rescales.</strong> \(\log_2 x\) and \(\log_{10} x\) always differ by the same factor, \(\log_2 x = 3.32 \times \log_{10} x\), whatever \(x\). Bits, nats and "orders of magnitude" are the same measurement in different units.</li>
+</ul>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="mi">10</span><span class="o">**</span><span class="mi">6</span><span class="p">,</span> <span class="mi">8</span> <span class="o">*</span> <span class="mi">10</span><span class="o">**</span><span class="mi">9</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="n">n</span><span class="p">)),</span> <span class="nb">len</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">)))</span>      <span class="c1"># yes/no questions needed, and number of digits</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="mi">1000</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">1000</span><span class="p">),</span> <span class="n">math</span><span class="o">.</span><span class="n">log2</span><span class="p">(</span><span class="mi">10</span><span class="o">**</span><span class="mi">6</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="mi">10</span><span class="o">**</span><span class="mi">6</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">1000 10 4
+1000000 20 7
+8000000000 33 10
+3.321928094887362 3.321928094887362</div>
+<p>One last property, because it is the reason logarithms are drawn on axes: <strong>a logarithm compresses ranges</strong>. Going from 1 to a million is 20 doublings; going from a million to a billion is 10 more. On a chart where equal distances mean equal <em>ratios</em>, a million and a trillion fit side by side with 1 and 10. That is a log axis, and the next sections are about reading one.</p>
+</section>
+
+<section id="exponential">
+<h2>Exponential growth is everywhere you do not want it</h2>
+<p>Exponential means the cost is multiplied by a fixed factor with every extra unit of \(n\). Two instances matter for everything that follows, and both are about chains.</p>
+<h3>The table that grows faster than the data</h3>
+<p>In Basics 3 a count table that looked at the last few letters did worse and worse on held-out names. Figure 2 shows why, with the real numbers. A table that predicts the next letter from the previous \(C\) letters needs a row for every possible context, and there are \(V^C\) of them. Every extra letter multiplies the table by the alphabet size, 27 for the names.</p>
+<figure class="fig wide" data-fig="gr-wall">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 2</span>For each context length \(C\) from 0 to 7 letters: the number of possible contexts (pale bar, log scale), the number actually seen in the training names (solid bar), and, in red, the share of positions in held-out names whose context was never seen. The dashed line is the total number of letters in the training names, the most contexts the data could ever supply. The last column is the held-out loss. Everything is counted in your browser, on 90% of the names; the other 10% are held out.</figcaption>
+</figure>
+<p>The wall is real and it has a precise cause. Data grows <em>linearly</em>: twice as many names give twice as many positions. The table grows <em>exponentially</em>: one more letter of context gives 27 times as many rows. Exponential beats linear every time, so beyond some context length the table must be mostly empty, and what is empty can only be guessed. In the data, the best context is 3 letters. This is why the field moved from count tables to models that share what they learn between similar contexts, instead of storing a separate number for each, which is what the rest of the series builds.</p>
+<h3>The chain whose links are almost always right</h3>
+<p>Suppose a task has \(n\) steps in a row, and each is done correctly with probability \(p\), independently. All \(n\) must succeed, so by the chain rule of probability the success chance is \(p^n\). That is exponential decay, and it is harsher than intuition expects.</p>
+<figure class="fig wide" data-fig="gr-chain">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">nines in the per-step reliability <input type="range" data-param="u" min="1" max="4" step="0.05" value="2" data-format="fixed:2"><output></output></label>
+<div class="seg" data-param="view"><button type="button" data-value="lin" class="on">linear axis</button><button type="button" data-value="log">log vertical axis</button></div>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 3</span>Left: the chance that a chain of \(n\) steps is entirely right when each step is right with probability \(p\) (one nine means 0.9, two nines 0.99, and so on). Right (from the fourth step): every one of the 32,033 names as a dot, its length against the logarithm of its probability under the bigram model of the previous posts, with a fitted line. In both panels the logarithmic axis turns exponential decay into a straight line.</figcaption>
+</figure>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="n">p</span> <span class="o">=</span> <span class="mf">0.99</span>
+<span class="nb">print</span><span class="p">([</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="n">n</span><span class="si">:</span><span class="s2">.4f</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">)],</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">p</span><span class="w"> </span><span class="o">**</span><span class="w"> </span><span class="mi">1000</span><span class="si">:</span><span class="s2">.1e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>     <span class="c1"># chance that 10, 100, 1000 steps all succeed</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.5</span><span class="p">)</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="mi">1</span><span class="p">))</span>                       <span class="c1"># number of steps after which it falls below one half</span>
+</code></pre></div>
+<div class="outbox">['0.9044', '0.3660'] 4.3e-05
+69.0</div>
+<p>Two things are worth remembering. First, <strong>the half-life</strong>: a chain has a number of steps, \(\ln 0.5 / \ln p\), after which its chance of success has halved, and then halved again. With \(p = 0.99\) it is 69 steps. Making each step ten times less error-prone (\(p = 0.999\)) stretches it ten times, to 693; it never makes the decay go away. Second, <strong>the logarithm turns the decay into a straight line</strong>, \(\log p^n = n \log p\), whose slope is the log-reliability of a single step. That is the diagnostic: when a quantity is multiplied by the same factor at every step, a log axis shows a straight line.</p>
+<p>The right panel is the same law in real data. Take any name; its probability under the bigram model is a product of one factor per letter. Plot the logarithm of that probability against the length and the 32,033 names fall in a straight band, falling by 1.04 units of log\(_{10}\) per letter: each extra letter makes a name about 11 times less probable. That number is not a coincidence. It is the per-letter perplexity of Basics 3 (11.6 on these names), measured another way: <strong>perplexity is the base of the exponential decay of a text's probability</strong>. The small gap between 10.9 and 11.6 is because longer names are made of different letter combinations from shorter ones.</p>
+<p>Chains of dependent steps, where each step depends on the previous result, are exactly the shape of a long calculation or a long piece of generated text. The arithmetic of this section is only a model of that situation, and real steps are neither independent nor equally reliable, but the lesson transfers: a long enough chain defeats any reliability short of perfect, so the way to make long tasks work is to make steps checkable and correctable, not just better.</p>
+</section>
+
+<section id="axes">
+<h2>Reading a log axis: what a straight line means</h2>
+<p>There are three kinds of plot, and which of them makes a relationship <em>straight</em> tells you its family. This is the cheat sheet that is worth printing.</p>
+<div class="table-wrap"><table>
+<tr><th>Axes</th><th>A straight line means</th><th>Its slope is</th><th>Example</th></tr>
+<tr><td>both linear</td><td>linear growth, \(y = a x + b\)</td><td>the constant increase per unit \(x\)</td><td>the cost of reading a text</td></tr>
+<tr><td>log \(y\), linear \(x\)</td><td>exponential growth or decay, \(y = c\,r^{x}\)</td><td>\(\log r\), the log of the factor per step</td><td>a chain of steps: \(p^n\)</td></tr>
+<tr><td>log \(y\), log \(x\)</td><td>a <strong>power law</strong>, \(y = c\,x^{a}\)</td><td>the exponent \(a\)</td><td>\(n^2\) has slope 2; word frequency vs. rank has slope \(\approx -1\)</td></tr>
+</table></div>
+<p>Why does the log-log case work? Take logs of \(y = c\,x^{a}\): \(\log y = \log c + a \log x\), which is a straight line in \(\log y\) against \(\log x\), with slope \(a\). The distinction between the last two rows is the one to keep clear. In an exponential, adding a constant to \(x\) multiplies \(y\) by a constant. In a power law, <em>multiplying</em> \(x\) by a constant multiplies \(y\) by a constant: double \(x\) and \(y\) changes by the same factor \(2^a\) at any \(x\) whatever, which is why power laws are also called scale-free.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="n">xs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1001</span><span class="p">))</span>
+<span class="n">ys</span> <span class="o">=</span> <span class="p">[</span><span class="mi">3000</span> <span class="o">/</span> <span class="n">x</span> <span class="o">**</span> <span class="mf">1.2</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">xs</span><span class="p">]</span>                       <span class="c1"># a power law with exponent -1.2 and constant 3000</span>
+<span class="n">lx</span><span class="p">,</span> <span class="n">ly</span> <span class="o">=</span> <span class="p">[</span><span class="n">math</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">xs</span><span class="p">],</span> <span class="p">[</span><span class="n">math</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">y</span><span class="p">)</span> <span class="k">for</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">ys</span><span class="p">]</span>
+<span class="n">mx</span><span class="p">,</span> <span class="n">my</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">lx</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">lx</span><span class="p">),</span> <span class="nb">sum</span><span class="p">(</span><span class="n">ly</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">ly</span><span class="p">)</span>
+<span class="n">slope</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">((</span><span class="n">a</span> <span class="o">-</span> <span class="n">mx</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">b</span> <span class="o">-</span> <span class="n">my</span><span class="p">)</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">lx</span><span class="p">,</span> <span class="n">ly</span><span class="p">))</span> <span class="o">/</span> <span class="nb">sum</span><span class="p">((</span><span class="n">a</span> <span class="o">-</span> <span class="n">mx</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">lx</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">slope</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="n">my</span> <span class="o">-</span> <span class="n">slope</span> <span class="o">*</span> <span class="n">mx</span><span class="p">)))</span>   <span class="c1"># slope is the exponent; the intercept gives the constant</span>
+</code></pre></div>
+<div class="outbox">-1.2 3000</div>
+<p>Fitting a straight line to the logarithms recovers both numbers. That is the whole method behind the plots that follow.</p>
+<h3>Zipf's law, on real English and Kannada</h3>
+<p>The best-known power law in language is about words. Count how often every distinct word occurs in a text and sort them by frequency. Zipf's law, named after the linguist George Kingsley Zipf, says that the frequency of the \(r\)-th most common word is roughly proportional to \(1/r\): the second word half as common as the first, the third a third as common. Figure 4 tests it on the 488 aligned English and Kannada passages of FLORES, the same ones used in the earlier posts.</p>
+<figure class="fig wide" data-fig="gr-zipf">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="english" class="on">English (FLORES)</button><button type="button" data-value="kannada">Kannada (FLORES)</button><button type="button" data-value="typing">random typing</button></div>
+<div class="seg" data-param="view"><button type="button" data-value="lin" class="on">linear axes</button><button type="button" data-value="semi">log vertical axis</button><button type="button" data-value="log">log-log</button></div>
+<label class="ctl"><input type="checkbox" data-param="fit"> show the fitted line</label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 4</span>Each dot is one distinct word: its rank (1 is the most common) against how many times it occurs. Switch the axes to see why log-log is the right view, and the fitted line (ranks 1 to 1,000, least squares on the logarithms). The third option is not a language: it is 38,145 "words" typed by pressing 26 letters and a space at random. Counts come from your browser reading the real files.</figcaption>
+</figure>
+<p>Four readings of the figure, in the order they matter.</p>
+<ul>
+<li><strong>The law is real but it is not exactly 1.</strong> Over ranks 1 to 1,000 the English slope is \(-0.87\) with \(R^2 = 0.991\) (\(R^2\) is the fraction of the variation in the data that the line explains; 1 is a perfect line). The most common English word, "the", occurs 2,677 times. A pure \(1/r\) law would give the 10th word 268 occurrences and the 100th word 27; the real counts are 306 and 35, a little higher, which is what a slope shallower than \(-1\) means.</li>
+<li><strong>It is hugely concentrated.</strong> The top 10 word types cover 23.8% of all the text and the top 100 cover 44.8%. Half the page is spent on a hundred words, which is also a reason why a language model's job is very uneven: some words and some contexts are seen constantly, and most are seen almost never. Of the 7,820 distinct English words, 54% occur exactly once.</li>
+<li><strong>Kannada has the same shape and a different size.</strong> The slope is \(-0.73\) (\(R^2 = 0.994\)), and the top 100 words cover only 21.1% of the text. The data say why: Kannada attaches suffixes to words, so the same amount of text uses 13,355 distinct word forms against English's 7,820, and 73% of them occur only once. A word-level model of Kannada meets many more words it has never seen, a point about tokens that the next series picks up.</li>
+<li><strong>A straight line is cheap evidence.</strong> The last case of the figure is random typing, with no language in it at all. A straight line still fits it, with \(R^2\) of 0.89 over the same ranks (about 0.9 for other random samples I tried), against 0.99 for the real texts. The tell is the staircase: many random words occur exactly 4, or exactly 1, times, so the data come in flat steps, and the 26 single letters stand apart at the top. In 1992 Wentian Li showed that this is no accident: random text has a Zipf-like word-frequency curve. So "it is straight on log-log" cannot, alone, show that a process obeys a power law.</li>
+</ul>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>Power laws are easier to claim than to show.</strong> Clauset, Shalizi and Newman (2009) examined this in a paper on power laws in empirical data. They point out that the usual method, fitting a line to a log-log plot by least squares, "can produce substantially inaccurate estimates of parameters for power-law distributions", and "even in cases where such methods return accurate answers they are still unsatisfactory because they give no indication of whether the data obey a power law at all". They propose fitting by maximum likelihood (the idea of Basics 4) and testing whether a power law is plausible at all, and applied it to 24 data sets that people had conjectured to be power laws: "in some cases we find these conjectures to be consistent with the data while in others the power law is ruled out". The straight-line fits in this post are summaries of the range shown, in the same spirit as a trend line, and not tests of a law.</p>
+</div>
+</section>
+
+<section id="scaling">
+<h2>A scaling law you can run in your browser</h2>
+<p>The most-cited use of log-log plots in this field is the <strong>scaling law</strong>. The claim, made precise by Kaplan and colleagues at OpenAI in 2020, is that the loss of a language model falls as a power law in the amount of training data, the number of parameters, and the compute spent. In their words, "the loss scales as a power-law with model size, dataset size, and the amount of compute used for training, with some trends spanning more than seven orders of magnitude". For models trained on enough data, the loss as a function of the number of parameters \(N\) is \(L(N) = (N_c/N)^{\alpha_N}\) with \(\alpha_N \approx 0.076\); for data \(D\), \(\alpha_D \approx 0.095\); for compute, \(\alpha_C \approx 0.050\). Those exponents are small, and they have a concrete meaning: <strong>a tenfold increase in compute multiplies the loss by \(10^{-0.050} = 0.89\)</strong>, an 11% reduction, at every scale, which is the signature of a power law.</p>
+<p>You cannot train a large model here. But the experiment has a small version in which every number is real. Take the count-table models of the first posts as the "models", of different sizes (a table of context length \(C\) is a model with more rows the larger \(C\) is), and the training names as the "data". Train each on the first \(k\) names, for \(k\) from 50 to 28,830, and measure the loss on names held out all the time.</p>
+<figure class="fig wide" data-fig="gr-scale">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<div class="seg" data-param="view"><button type="button" data-value="lin" class="on">linear axes</button><button type="button" data-value="log">log-log</button></div>
+<label class="ctl"><select style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px" aria-label="which model to fit"><option value="1">fit the bigram</option><option value="2">fit the trigram</option><option value="3" selected>fit the 4-gram</option><option value="4">fit the 5-gram</option></select></label>
+<label class="ctl">fit on the first <input type="range" data-param="m" min="4" max="9" step="1" value="7" data-format="int"><output></output> sizes</label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 5</span>Held-out loss (bits per letter) of five count-table models against the number of training names, trained live in your browser. To fit a scaling law, the dashed line is a straight line through the first few points on log-log axes; the hollow dot is its prediction for the full data and the solid dot at the end of the curve is the truth. Use the controls to change the model, the number of points used in the fit, and the dataset (try Kannada).</figcaption>
+</figure>
+<p>What the figure shows is the whole story of scaling studies in miniature, and it contains a warning that the literature does not always stress.</p>
+<ul>
+<li><strong>Each model has its own curve, and a limit.</strong> The unigram is flat from the start; the bigram flattens near 3.55 bits because 729 numbers cannot represent more. A model of fixed size cannot use unlimited data. In scaling studies this is why loss is studied against model size and data size together.</li>
+<li><strong>Bigger models need more data to pay off.</strong> At the start the bigram is best, because the bigger tables are mostly empty. At about 950 names the trigram takes over; at about 5,600 names the 4-gram passes the trigram; and the 5-gram has not yet caught the 4-gram with all the data there is.</li>
+<li><strong>The larger models give nearly straight lines on log-log axes.</strong> The 4-gram fits \(L \propto k^{-0.068}\) with \(R^2 = 0.989\); for Kannada the exponent is larger, about 0.13. These exponents are tiny, like the ones in the paper.</li>
+<li><strong>The prediction can be good or bad, and the fit does not say which.</strong> Fit a line to the 4-gram using only the first seven sizes (up to 3,200 names, \(R^2 = 0.977\)) and extrapolate to 28,830 names: predicted 3.079 bits, actual 3.022, a miss of 1.9%. Do the same for the 5-gram (\(R^2 = 0.961\)): predicted 3.431, actual 3.067, a miss of 11.9%. For the Kannada trigram, the line misses in the other direction, by 14%. The fits are excellent and the predictions differ widely in how good they are.</li>
+</ul>
+<p>Why? A power law fitted to a stretch of a curve describes that stretch. Whether it continues depends on whether anything changes beyond it: here, tables run out of room and bend, new data fill the previously empty rows and change the slope, and what the line summarised as a single exponent was really a slow transition. This is not a defect of the method; it is what extrapolation is. It is the reason practical studies fit more than a straight line.</p>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>Production teams do extrapolate, and they build in a floor.</strong> The GPT-4 technical report says that a core project goal was infrastructure that "behave[s] predictably across a wide range of scales", which "allowed us to accurately predict some aspects of GPT-4's performance based on models trained with no more than 1/1,000th the compute of GPT-4". For the loss, they fitted a scaling law "with an irreducible loss term", \(L(C) = aC^{b} + c\), "from models trained using the same methodology but using at most 10,000x less compute than GPT-4", and the fitted law "predicted GPT-4's final loss with high accuracy". The constant \(c\) is what the toy figure above is missing. The Chinchilla study of Hoffmann and colleagues (2022) uses the same form for loss against parameters \(N\) and data \(D\), \(L = E + A/N^{\alpha} + B/D^{\beta}\), and says of the first term, \(E\): it "should correspond to the entropy of natural text".</p>
+<p>That connects to the first posts. As Basics 2 showed, no model can score below the entropy of the data; a power law that kept going on a log-log plot would cross it, so the loss must bend towards a floor. Fitting the <em>reducible</em> loss, the excess over that floor, is how the straight line is recovered. The floor is not known in advance, and it is the hardest part of the fit: one reason why predictions like the 5-gram's above can miss.</p>
+</div>
+</section>
+
+<section id="confusions">
+<h2>Ways to fool yourself</h2>
+<ul>
+<li><strong>Reading a log axis as a linear one.</strong> On a log axis, equal <em>distances</em> are equal <em>ratios</em>, not equal differences. A curve that looks gentle can be a thousand-fold change, and there is no zero: the log of 0 does not exist.</li>
+<li><strong>Treating "straight on log-log" as proof of a power law.</strong> Random typing is nearly straight too. Straightness over one or two decades is weak evidence, and least-squares fits to log-log plots are a known source of wrong exponents.</li>
+<li><strong>Extrapolating a fit past what you tested.</strong> A line with \(R^2\) of 0.96 predicted the 5-gram's loss 12% too high. Hold out the largest sizes and see whether the line predicts them before you trust it beyond them.</li>
+<li><strong>Forgetting the floor.</strong> Losses cannot go below the entropy of the data. A power-law fit without an irreducible term eventually promises something impossible.</li>
+<li><strong>Confusing the family with the winner.</strong> \(O(n^2)\) versus \(O(n \log n)\) says who wins for large \(n\). For the \(n\) you actually have, constants and overheads can decide, as the 13,747 crossover shows.</li>
+<li><strong>Mixing up exponential and power law.</strong> \(2^n\) is not \(n^2\). The first multiplies by a constant per unit step, the second by a constant per doubling of the input. They look the same on a short stretch of a linear plot and different on every log plot.</li>
+<li><strong>Thinking exponential decay is rare.</strong> Any chain of independent steps has it. A 99%-reliable step gives a 100-step chain only a 37% chance.</li>
+<li><strong>Calling a small exponent "no effect".</strong> An exponent of 0.05 means a tenfold increase in compute lowers the loss by 11%, at every scale. Over seven orders of magnitude, small exponents compound into large changes.</li>
+</ul>
+</section>
+
+<section id="ahead">
+<h2>Looking ahead</h2>
+<p>Everything in this post will be used again. The terms in bold are explained in later posts.</p>
+<ul>
+<li><strong>Comparing every position with every other.</strong> When a model lets each part of a text look at every other part, the work is quadratic in the length of the text, in both time and memory. That is why long inputs are expensive, why a great deal of research is about avoiding the quadratic, and why other designs achieve linear cost. This is the main subject of the posts on attention and its variants.</li>
+<li><strong>Tables that must be shared.</strong> The wall of Figure 2 is the problem that vectors and neural networks solve: they give similar contexts similar numbers, so that learning about one helps with the others.</li>
+<li><strong>Vocabulary and tokens.</strong> A model that predicts the next <em>word</em> has a table of rows as large as its vocabulary, and with Zipf's law most of those words are rare. Cutting text into smaller pieces called <strong>tokens</strong> trades a larger vocabulary for longer texts, and Kannada's extra word forms are why that choice matters so much for it.</li>
+<li><strong>Scaling laws, in full.</strong> How much data, compute and model size to spend, and how a fixed budget should be split among them, is the subject of the post on pretraining. The reasoning of this post (power laws, floors, extrapolation and its risks) is its starting point.</li>
+<li><strong>Floating point.</strong> The numbers that overflow in the last post and underflow in Basics 4 follow from the same exponential growth: a computer's number format is a bounded range, and exponentials leave it fast. The post on floating point makes that precise.</li>
+<li><strong>Reliability of long outputs.</strong> The chain of Figure 3 is a first model of why long, step-by-step tasks fail; the post on failures looks at what real systems do about it.</li>
+</ul>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<div class="callout insight"><span class="label">what to remember</span>
+<ul>
+<li>Sort growth rates by what happens when the input <strong>doubles</strong>: \(\log n\) gains a constant, \(n\) doubles, \(n \log n\) slightly more than doubles, \(n^2\) quadruples, \(n^3\) grows 8-fold, \(2^n\) squares. Big-O is the long-run statement; the crossover can be far away (13,747 in one example).</li>
+<li>A <strong>logarithm</strong> counts doublings, digits or yes/no questions. It turns products into sums, only rescales with the base, and compresses huge ranges. Doubling the items adds one question.</li>
+<li><strong>Exponentials outrun data.</strong> A count table grows \(V^C\) with context while data grows linearly; in the names, only 53,518 of 10 billion 7-letter contexts are ever seen, and held-out loss is best at \(C = 3\).</li>
+<li><strong>Chains decay exponentially:</strong> \(p^n\), with half-life \(\ln 0.5/\ln p\). A 99% step gives 37% after 100 steps. A name's probability falls by about 11 per letter, the per-letter perplexity.</li>
+<li>Log vertical axis, straight line: <strong>exponential</strong>. Log-log, straight line: <strong>power law</strong>, with the slope as its exponent.</li>
+<li>Word frequency follows <strong>Zipf's law</strong> (slope \(-0.87\) in English, \(-0.73\) in Kannada here), but random text looks nearly straight too: a straight log-log plot is weak evidence.</li>
+<li>Loss falls as a <strong>power law</strong> in data, parameters and compute with small exponents (0.076, 0.095, 0.050 in the OpenAI study). Fits with \(R^2\) of 0.96 to 0.99 still mispredicted by 2% to 14% here. A real fit needs an irreducible floor, the entropy of the data.</li>
+</ul>
+</div>
+</section>
+
+<section id="questions" class="faq">
+<h2>Questions</h2>
+<details><summary>1. An algorithm takes 3 seconds on 1,000 items. Roughly how long on 2,000 if it is linear? Quadratic? Logarithmic?</summary><div><p>Linear: about 6 seconds (double). Quadratic: about 12 seconds (four times). Logarithmic: about 3 seconds plus a small constant, since doubling adds one more step to something like 10, so roughly 3.3 seconds.</p></div></details>
+<details><summary>2. How many yes/no questions are enough to identify one of a million items? Of a billion?</summary><div><p>\(\lceil \log_2 10^6 \rceil = 20\) and \(\lceil \log_2 10^9 \rceil = 30\). Multiplying the number of items by a thousand adds only about 10 questions.</p></div></details>
+<details><summary>3. Why is \(\log_{10} x\) always \(0.301\) times \(\log_2 x\)? What does it say about bits and nats?</summary><div><p>Because \(\log_{10} x = \log_2 x / \log_2 10\) and \(\log_2 10 = 3.32\), so the two logs differ by the same factor whatever \(x\). The base only picks the unit. Bits, nats and "orders of magnitude" are the same quantity measured in different units, so converting is a multiplication.</p></div></details>
+<details><summary>4. Method A costs \(1000\, n \log_2 n\) and method B costs \(n^2\). For what \(n\) does B stop being cheaper?</summary><div><p>When \(n^2 > 1000\, n \log_2 n\), i.e. \(n > 1000 \log_2 n\). Checking, this first holds at \(n = 13{,}747\). Below it, the "worse" growth rate is the cheaper method, because the constant 1000 dominates.</p></div></details>
+<details><summary>5. A step is right 99.5% of the time. After how many steps does the chance that all are right drop below 50%? Below \(1/e \approx 37\%\)?</summary><div><p>Half-life: \(\ln 0.5/\ln 0.995 = 138\) steps. The chance is \(1/e\) after \(1/(-\ln 0.995) \approx 200\) steps: \(0.995^{200} = 0.367\).</p></div></details>
+<details><summary>6. You plot a quantity against \(n\) and get a straight line on a log vertical axis, linear horizontal. What do you conclude, and what would the slope tell you?</summary><div><p>That the quantity changes by a constant factor per unit of \(n\): exponential growth or decay. The slope (in \(\log_{10}\)) is the log of that factor per step. For the chain \(p^n\) the slope is \(\log_{10} p\), and for the names' probability against length it is \(-1.04\) per letter.</p></div></details>
+<details><summary>7. A log-log plot of a cost against \(n\) is a straight line of slope 3. What is the cost, up to a constant, and what happens if you double \(n\)?</summary><div><p>\(c\,n^3\). Doubling \(n\) multiplies the cost by \(2^3 = 8\), at every \(n\), because power laws are scale-free.</p></div></details>
+<details><summary>8. Why must a table that predicts each letter from the previous \(C\) letters eventually fail on held-out names, however much data it has?</summary><div><p>The table has \(V^C\) rows, which grows exponentially in \(C\), while the data supply at most one context per letter, which grows only linearly with the amount of text. For large enough \(C\) most rows are never filled, and held-out positions fall into contexts the table never saw, where it can only guess. In the names, the held-out loss is lowest at \(C = 3\) and rises beyond.</p></div></details>
+<details><summary>9. In the Zipf plot, English has slope \(-0.87\) and Kannada \(-0.73\). Which has relatively more rare words, and what in the data explains it?</summary><div><p>Kannada: the shallower slope means frequency falls off more slowly with rank, and the text is also spread over more word forms, 13,355 distinct in 28,587 words, 73% of which occur once, against 7,820 distinct in 38,143 and 54% for English. Kannada joins suffixes onto words, so the same sentence produces many more different forms.</p></div></details>
+<details><summary>10. The random-typing sample has an \(R^2\) of about 0.9 on log-log axes. Why does that not settle whether real text "obeys" a power law?</summary><div><p>Because a process with no language in it produces a similar-looking curve, as Wentian Li showed in 1992. Straightness over a limited range is cheap to obtain, so a good \(R^2\) cannot distinguish a power law from other shapes, and least-squares fitting on log-log axes is known to give unreliable exponents. Clauset, Shalizi and Newman recommend maximum likelihood fitting plus a goodness-of-fit test, and list cases where the power law was ruled out.</p></div></details>
+<details><summary>11. A scaling law \(L \propto C^{-0.05}\). By what factor must compute grow to cut the loss in half?</summary><div><p>Solve \(C'^{-0.05} / C^{-0.05} = 1/2\): the compute factor is \(2^{1/0.05} = 2^{20} \approx 10^6\), a million-fold. Small exponents mean steady, expensive progress, and the same \(10^{-0.05} = 0.89\) per tenfold at every scale.</p></div></details>
+<details><summary>12. A power law \(L = a k^{-\alpha}\) fitted to the first 7 of 10 data sizes has \(R^2 = 0.96\), and then misses the last point by 12%. Name two reasons the extrapolation can fail and one thing you would do.</summary><div><p>(1) The true curve bends, for example towards a floor set by the model's capacity or by the entropy of the data, so the straight section was only a stretch. (2) New effects appear at larger sizes, such as empty table rows getting filled. Mitigations: include an irreducible term in the fit as in \(L = E + a k^{-\alpha}\), hold out the largest sizes and check whether the fit predicts them before extrapolating, and report the fit's range along with its exponent.</p></div></details>
+<details><summary>13. Why does the loss of a model have to flatten on a log-log plot eventually, however much data or compute is added?</summary><div><p>Because the cross-entropy cannot go below the entropy of the data itself (Gibbs' inequality, Basics 2). A pure power law keeps falling and would pass below that floor. Real curves approach it, which is why fits take the form \(L = E + (\text{power law})\), with \(E\) as the irreducible loss. Plotted on log-log axes, only the part above \(E\) is straight.</p></div></details>
+<details><summary>14. A name's probability under a bigram model falls by a factor of about 11 per letter. How is this related to the per-letter perplexity of 11.6?</summary><div><p>They are the same quantity measured two ways. Perplexity is \(2^{\text{cross-entropy per letter}}\), the number of equally likely options per letter, and a text of \(n\) letters has probability about \(\text{perplexity}^{-n}\). So its logarithm falls by \(\log_{10}(\text{perplexity})\) per letter: \(\log_{10} 11.6 = 1.06\), against the measured 1.04 slope. The small gap is because the fitted line averages over names of different lengths, which use different letter combinations.</p></div></details>
+</section>
+
+<section id="learn-more">
+<h2>Learn more</h2>
+<div class="learn">
+<a href="https://www.youtube.com/watch?v=VSi0Z04fWj0"><span class="kind">video</span><span class="t">Logs (logarithms), Clearly Explained!!!</span><span class="who">StatQuest with Josh Starmer</span></a>
+<a href="https://www.youtube.com/watch?v=Kas0tIxDvrg"><span class="kind">video</span><span class="t">Exponential growth and epidemics</span><span class="who">3Blue1Brown</span></a>
+<a href="https://www.youtube.com/watch?v=ARfXDSkQf1Y"><span class="kind">video</span><span class="t">Odds and Log(Odds), Clearly Explained!!!</span><span class="who">StatQuest with Josh Starmer</span></a>
+<a href="https://arxiv.org/abs/2001.08361"><span class="kind">paper</span><span class="t">Scaling Laws for Neural Language Models</span><span class="who">Kaplan et al., OpenAI, 2020</span></a>
+<a href="https://arxiv.org/abs/2203.15556"><span class="kind">paper</span><span class="t">Training Compute-Optimal Large Language Models</span><span class="who">Hoffmann et al., 2022</span></a>
+<a href="https://arxiv.org/abs/0706.1062"><span class="kind">paper</span><span class="t">Power-law distributions in empirical data</span><span class="who">Clauset, Shalizi and Newman</span></a>
+<a href="https://arxiv.org/abs/2303.08774"><span class="kind">report</span><span class="t">GPT-4 Technical Report (section 3, predictable scaling)</span><span class="who">OpenAI, 2023</span></a>
+<a href="https://en.wikipedia.org/wiki/Zipf%27s_law"><span class="kind">reference</span><span class="t">Zipf's law</span><span class="who">Wikipedia</span></a>
+</div>
+<p>Next in the series: <strong>vectors, dot products and norms</strong>, which turn a list of numbers into a point in space, a measure of size and a measure of agreement. That is where the scores of the previous posts come from.</p>
+</section>
+
+<section id="references" class="refs">
+<h2>References</h2>
+<ol>
+<li>J. Kaplan et al. <a href="https://arxiv.org/abs/2001.08361">Scaling Laws for Neural Language Models</a>. 2020. (Abstract; exponents \(\alpha_N \approx 0.076\), \(\alpha_D \approx 0.095\), \(\alpha_{C} \approx 0.050\), equations 1.1 to 1.3.)</li>
+<li>J. Hoffmann et al. <a href="https://arxiv.org/abs/2203.15556">Training Compute-Optimal Large Language Models</a>. 2022. (The parametric form \(\hat{L}(N, D) = E + A/N^{\alpha} + B/D^{\beta}\), and the reading of \(E\) as the entropy of natural text.)</li>
+<li>OpenAI. <a href="https://arxiv.org/abs/2303.08774">GPT-4 Technical Report</a>. 2023. (Section 3.1, loss prediction with an irreducible term, from models using at most 10,000 times less compute.)</li>
+<li>A. Clauset, C. R. Shalizi, M. E. J. Newman. Power-law distributions in empirical data. <em>SIAM Review</em> 51(4), 661-703, 2009. <a href="https://doi.org/10.1137/070710111">doi:10.1137/070710111</a>; <a href="https://arxiv.org/abs/0706.1062">arXiv:0706.1062</a>.</li>
+<li>W. Li. Random texts exhibit Zipf's-law-like word frequency distribution. <em>IEEE Transactions on Information Theory</em> 38(6), 1842-1845, 1992. <a href="https://doi.org/10.1109/18.165464">doi:10.1109/18.165464</a>. (As described on the Wikipedia page for <a href="https://en.wikipedia.org/wiki/Zipf%27s_law">Zipf's law</a>, which also gives the history of the law.)</li>
+<li>G. K. Zipf. <em>Human Behavior and the Principle of Least Effort</em>. Addison-Wesley, 1949.</li>
+<li>A. Karpathy. <a href="https://github.com/karpathy/makemore">makemore</a>: the names dataset (MIT licence). Kannada words and the English and Kannada passages from FLORES-200 via the Belebele benchmark (CC BY-SA 4.0).</li>
+</ol>
+<p>All counts, fits and scaling curves in this post were computed from those files in your browser and checked with an independent Python implementation on a compute node. They agree on every number quoted here, except that Python counts two more words in each of the two FLORES texts (a difference in how a few unusual characters are tokenized); this post quotes the browser's counts. The held-out split (the shuffled last tenth, with add-0.1 smoothing) is the same in both.</p>
+</section>
+
+<nav class="series-nav" aria-label="Series"><a class="prev" href="/blog/softmax/"><span>← Previous</span>Basics: Logits, Softmax and Temperature</a><a class="next" href="/blog/vectors/"><span>Next →</span>Basics: Vectors, Dot Products and Norms</a></nav>
+</article>
+</div>
+</main>
+<footer class="footer"><div class="wrap">
+<span>© 2026 Somshekar M · Static site, no trackers.</span>
+<span class="links"><a href="https://github.com/somshekar632000">GitHub</a><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a><a href="https://medium.com/@somshekarm241">Medium</a><a href="/feed.xml">RSS</a></span>
+</div></footer>
+</body></html>

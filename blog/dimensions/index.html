@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basics: Space with Many Dimensions · Rank Zero</title>
+<meta name="description" content="Why high dimensions behave strangely: random vectors have equal lengths, near-right angles and equal distances. Includes random projection on real data.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Somshekar M">
+<link rel="canonical" href="https://somshekar632000.github.io/blog/dimensions/">
+<meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-04T00:00:00+05:30"><meta property="article:modified_time" content="2026-12-04T00:00:00+05:30"><meta property="article:author" content="https://somshekar632000.github.io/"><meta property="article:tag" content="Basics"><meta property="article:tag" content="High dimensions"><meta property="article:tag" content="Concentration"><meta property="article:tag" content="Random projection"><meta property="article:tag" content="Curse of dimensionality">
+<meta property="og:site_name" content="Rank Zero">
+<meta property="og:title" content="Basics: Space with Many Dimensions · Rank Zero">
+<meta property="og:description" content="Why high dimensions behave strangely: random vectors have equal lengths, near-right angles and equal distances. Includes random projection on real data.">
+<meta property="og:url" content="https://somshekar632000.github.io/blog/dimensions/">
+<meta property="og:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Rank Zero: language models, from the basics up. A figure from the series, showing the likelihood of a coin&#x27;s bias.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Basics: Space with Many Dimensions · Rank Zero">
+<meta name="twitter:description" content="Why high dimensions behave strangely: random vectors have equal lengths, near-right angles and equal distances. Includes random projection on real data.">
+<meta name="twitter:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
+<link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="/assets/js/site.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Basics: Space with Many Dimensions","description":"Why high dimensions behave strangely: random vectors have equal lengths, near-right angles and equal distances. Includes random projection on real data.","url":"https://somshekar632000.github.io/blog/dimensions/","mainEntityOfPage":{"@type":"WebPage","@id":"https://somshekar632000.github.io/blog/dimensions/"},"image":["https://somshekar632000.github.io/assets/img/og-rank-zero.png"],"datePublished":"2026-12-04T00:00:00+05:30","dateModified":"2026-12-04T00:00:00+05:30","author":{"@type":"Person","name":"Somshekar M","url":"https://somshekar632000.github.io/","sameAs":["https://github.com/somshekar632000","https://www.linkedin.com/in/somshekar-m","https://medium.com/@somshekarm241"]},"inLanguage":"en","keywords":"Basics, High dimensions, Concentration, Random projection, Curse of dimensionality","timeRequired":"PT37M","isPartOf":{"@type":"Blog","name":"Rank Zero","url":"https://somshekar632000.github.io/blog/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://somshekar632000.github.io/"},{"@type":"ListItem","position":2,"name":"Rank Zero","item":"https://somshekar632000.github.io/blog/"},{"@type":"ListItem","position":3,"name":"Basics: Space with Many Dimensions","item":"https://somshekar632000.github.io/blog/dimensions/"}]}]}</script>
+</head>
+<body>
+<header class="nav"><div class="nav-inner">
+<a class="nav-logo" href="/"><span class="dot"></span>somshekar<span class="rank">@rank0</span></a>
+<button class="nav-menu" type="button" aria-label="Menu">☰</button>
+<ul class="nav-links">
+<li><a href="/">Home</a></li><li><a href="/blog/" class="on">Rank Zero</a></li><li><a href="/#projects">Projects</a></li>
+<li><a href="https://github.com/somshekar632000">GitHub</a></li><li><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a></li>
+<li><button class="theme-btn" type="button" aria-label="Toggle light and dark theme">☀</button></li>
+</ul></div></header>
+<script defer src="/assets/js/fig.js"></script><script defer src="/assets/js/figures/dimensions.js"></script>
+<main>
+<header class="article-head" style="--c: var(--text-2)"><div class="wrap">
+<p class="eyebrow"><a href="/blog/#basics">Basics · 08</a></p>
+<h1>Basics: Space with Many Dimensions</h1>
+<p class="dek">Everything in the last post was drawn in two dimensions. Real vectors have thousands, and the picture from the page is wrong in four specific ways: a random vector has almost the same length as every other, any two are almost at right angles, every point is almost equally far from every other, and nearly all the volume sits near the surface. This post shows each with a live figure, derives all four from one rule about sums of independent numbers, explains the square root of d in the attention formula, and ends with a trick that squeezes 729 numbers into 32 without learning anything.</p>
+<div class="meta"><span>Somshekar M</span><span>Published <time datetime="2026-12-04">December 4, 2026</time></span><span>37 min read</span></div>
+<div class="tag-row" style="margin-top:12px"><span class="tag">Basics</span><span class="tag">High dimensions</span><span class="tag">Concentration</span><span class="tag">Random projection</span><span class="tag">Curse of dimensionality</span></div>
+
+</div></header>
+<div class="article-layout" style="--c: var(--text-2)">
+<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol><li><a href="#sums">The one tool: sums of independent numbers</a></li><li><a href="#length">Surprise one: every random vector has the same length</a></li><li><a href="#angle">Surprise two: any two random vectors are nearly perpendicular</a></li><li><a href="#distance">Surprise three: everything is equally far from everything</a></li><li><a href="#volume">Surprise four: the volume is at the surface</a></li><li><a href="#project">Squeezing 729 numbers into 32</a></li><li><a href="#paper">How a paper writes this</a></li><li><a href="#slips">Common slips</a></li><li><a href="#ahead">Looking ahead</a></li><li><a href="#takeaways">Key takeaways</a></li><li><a href="#questions">Questions</a></li><li><a href="#learn-more">Learn more</a></li><li><a href="#references">References</a></li></ol></nav>
+<article class="prose">
+
+
+<section id="start">
+<p>In the last post a vector had two entries, so that it could be drawn. The vectors that models use have hundreds or thousands: 729 in the letter-pair vectors of the names, 4,096 in a typical large language model. Nothing in the rules of the last post changes. Lengths, dot products and cosines are computed the same way. What changes is what they look like, and the picture that your eye builds from two and three dimensions turns out to be wrong in specific, useful ways.</p>
+<p>Four surprises are covered here. A random vector in a high-dimensional space has almost exactly the same length as every other random vector. Any two random vectors are almost exactly perpendicular. Every point is almost equally far from every other point. And nearly all the volume of a ball is within a hair of its surface. None of these is a curiosity. The first two explain the \(\sqrt{d_k}\) in the attention formula that the last post had to leave open. The third explains why "find the nearest neighbour" can stop meaning anything. The second also says that a space of 4,096 numbers has room for far more than 4,096 distinct directions. And the fourth is the geometry behind the "curse of dimensionality" that papers cite when they explain why something needs far more data than expected.</p>
+<p>One tool does most of the work, and it is one you already have: the square-root law of the first post, that the error of an average of \(n\) things shrinks like \(1/\sqrt{n}\). Added up, \(d\) independent contributions grow like \(\sqrt{d}\) and not like \(d\). Every result below is that law, applied to a different sum. The running examples are, again, the names, which are real 729-dimensional vectors, and the random vectors a computer draws, which show what a vector with no structure looks like. That comparison is what makes the first look useful: you can tell what is special about real data by seeing what an unstructured vector does.</p>
+<div class="callout start"><span class="label">before you start</span>
+<p><strong>You should know:</strong> probabilities, expected value, variance and standard deviation, and the \(1/\sqrt{n}\) rule for averages (<a href="/blog/probability/">Basics: Probability</a>); vectors, the dot product, length, cosine similarity and the L2 norm (<a href="/blog/vectors/">Basics: Vectors, Dot Products and Norms</a>); and exponential growth and decay, and big-O (<a href="/blog/growth/">Basics: Growth Rates, Logarithms and Power Laws</a>). The <strong>Gaussian</strong>, the bell curve, gets defined in the first section below, since this is the first post that needs it.</p>
+<p><strong>You will learn:</strong> the Gaussian and the two rules for the variance of a sum; why a random vector has length close to \(\sqrt{d}\) with a spread that does not grow; why two random vectors have a cosine of spread \(1/\sqrt{d}\), and how many nearly perpendicular directions fit in a space; why distances between random points all come out about equal, and why real data is different; where the volume of a cube and a ball goes; why the likeliest point of a Gaussian is not a typical one; how random projection shortens a vector from 729 numbers to 32 and keeps the neighbours; how papers write all of this; and the slips that the notation invites.</p>
+<p><strong>How to read the figures:</strong> each is a narrated animation. Use <b>Next</b>, the arrow keys or <b>Play</b>; afterwards the controls are yours. Figures 1, 2 and 4 are mathematics (the red curves and the formulas are exact, the bars are sampled), and Figures 3 and 5 also use the 29,494 real names.</p>
+</div>
+<div class="callout insight"><span class="label">the whole post in one paragraph</span>
+<p>Adding \(d\) independent numbers, each with variance 1, gives a total whose standard deviation is \(\sqrt{d}\). Applied to the sum of squares, it says a random vector has length \(\sqrt{d}\) with a spread of about 0.71, however large \(d\) is. Applied to a dot product, it says the dot product of two random vectors has a spread of \(\sqrt{d}\) and their cosine a spread of \(1/\sqrt{d}\): 0.016 at \(d = 4{,}096\), which is the reason attention divides its scores by \(\sqrt{d_k}\). Applied to distances, it says that points of a random cloud are all about \(\sqrt{2d}\) apart, so "nearest" and "farthest" stop being different, unless the data has structure, which real data does. Volume follows the rule that shrinking a ball by 10% shrinks its volume by \(0.9^d\), so almost all of it is near the surface, and a ball occupies a vanishing share of the cube around it. Nearly perpendicular directions are cheap: a space holds exponentially many of them, and a random \(\pm 1\) projection to a few dozen dimensions keeps distances and neighbours roughly intact. Papers compress all of this into a few phrases, such as "with high probability", "nearly orthogonal" and "concentration of measure".</p>
+</div>
+</section>
+
+<section id="sums">
+<h2>The one tool: sums of independent numbers</h2>
+<p>The <strong>Gaussian</strong> (or <strong>normal</strong>) distribution is the bell curve. A number drawn from the standard one, written \(\mathcal{N}(0, 1)\), has mean 0 and variance 1, and its probability density is</p>
+<div class="eq">\[p(x) = \frac{1}{\sqrt{2\pi}}\, e^{-x^2/2}\]</div>
+<p class="eq-note">About two thirds of the draws land between \(-1\) and 1, and 95% between \(-2\) and 2. The notation \(\mathcal{N}(\mu, \sigma^2)\) means mean \(\mu\) and variance \(\sigma^2\), the second argument being the variance, not the standard deviation (most papers, not all).</p>
+<p>A <strong>random vector</strong> in this post has \(d\) entries, each drawn independently from \(\mathcal{N}(0, 1)\). Why this distribution and not another? Because of a short calculation. The density of the whole vector is the product of the densities of its entries, and the exponentials combine: \(p(x) \propto e^{-x_1^2/2} \cdots e^{-x_d^2/2} = e^{-\lVert x \rVert^2/2}\). The density depends on the vector only through its length. No direction is preferred, so a Gaussian vector points in a uniformly random direction. That is the sense of "random direction" below.</p>
+<p>The tool itself is two facts about variance:</p>
+<ul>
+<li><strong>Variances add</strong> for independent numbers: \(\text{Var}(X + Y) = \text{Var}(X) + \text{Var}(Y)\). Standard deviations do not: they combine like the sides of a right triangle.</li>
+<li><strong>Scaling squares</strong> the variance: \(\text{Var}(cX) = c^2\, \text{Var}(X)\). Multiplying a number by 3 multiplies its standard deviation by 3 and its variance by 9.</li>
+</ul>
+<p>Put them together: the sum of \(d\) independent numbers, each with variance 1, has variance \(d\) and therefore standard deviation \(\sqrt{d}\). The <em>average</em> of the same numbers divides the sum by \(d\), so its variance is \(d/d^2 = 1/d\) and its standard deviation is \(1/\sqrt{d}\): this is the \(1/\sqrt{n}\) rule of the first post, now seen as a consequence. A sum of \(d\) things grows like \(\sqrt{d}\), whereas \(d\) times one thing grows like \(d\). The gap between those two is the whole of this post.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">10000</span><span class="p">):</span>
+    <span class="n">sums</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">d</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2000</span><span class="p">)])</span>     <span class="c1"># 2000 sums of d independent terms</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">sums</span><span class="o">.</span><span class="n">var</span><span class="p">(),</span> <span class="mi">1</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">sums</span><span class="o">.</span><span class="n">std</span><span class="p">(),</span> <span class="mi">2</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">1 1.0 1.0
+4 4.0 2.01
+100 103.8 10.19
+10000 10324.8 101.61</div>
+<p>The variance of the sum is about \(d\) (the small drift from exactly \(d\) is sampling noise: 2,000 samples), and the standard deviation about \(\sqrt{d}\): 1, 2, 10 and 100.</p>
+</section>
+
+<section id="length">
+<h2>Surprise one: every random vector has the same length</h2>
+<p>The squared length of a random vector is a sum of \(d\) independent numbers: \(\lVert x \rVert^2 = x_1^2 + \dots + x_d^2\). Each term, the square of a standard Gaussian, has mean 1 (that is the variance) and variance 2 (a fact about the bell curve). By the rules above, the sum has mean \(d\) and variance \(2d\):</p>
+<div class="eq">\[\lVert x \rVert^2 \;=\; d \,\pm\, \sqrt{2d}\]</div>
+<p>Take the square root. If \(\lVert x \rVert^2\) is \(d\) off by \(\sqrt{2d}\), then \(\lVert x \rVert\) is \(\sqrt{d}\) off by \(\sqrt{2d}/(2\sqrt{d}) = 1/\sqrt{2}\), about 0.71. The length is \(\sqrt{d}\), give or take 0.71, <em>whatever \(d\) is</em>. The absolute spread stays put while the length grows, so the relative spread, the spread divided by the length, shrinks like \(0.71/\sqrt{d}\). Figure 1 shows it, for the exact distribution and for sampled vectors.</p>
+<figure class="fig wide" data-fig="hd-length">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">dimension d <input type="range" data-param="u" min="0" max="3.7" step="0.01" value="0" data-format="fixed:2"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 1</span>Left: the length of random Gaussian vectors, divided by \(\sqrt{d}\), as a histogram of sampled vectors with the exact curve in red. Right: the spread of the length as a share of the length, against the dimension, on log axes; the dashed line is \(0.71/\sqrt{d}\). Move the slider from 1 to about 5,000 dimensions. The histogram collapses onto the value 1: in high dimensions the length of a random vector is nearly the same for all of them.</figcaption>
+</figure>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">4096</span><span class="p">):</span>
+    <span class="n">L</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">d</span><span class="p">))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2000</span><span class="p">)])</span>    <span class="c1"># lengths of 2000 random vectors</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">L</span><span class="o">.</span><span class="n">mean</span><span class="p">(),</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">d</span> <span class="o">**</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">L</span><span class="o">.</span><span class="n">std</span><span class="p">(),</span> <span class="mi">2</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">2 1.26 1.41 0.64
+10 3.07 3.16 0.69
+100 10.0 10.0 0.68
+1000 31.6 31.62 0.7
+4096 63.97 64.0 0.72
+</div>
+<p>The columns are \(d\), the average length, \(\sqrt{d}\), and the standard deviation of the length. At \(d = 4{,}096\) every random vector has length \(64.0\) with a spread of \(0.7\), about 1%. A paper states this as the <strong>Gaussian annulus theorem</strong>: in the words of the textbook of Blum, Hopcroft and Kannan, nearly all the probability is "concentrated in a thin annulus of width \(O(1)\) at radius \(\sqrt{d}\)". The vectors do not fill the space. They lie on a thin shell of it.</p>
+<p>This is also a point about conventions. If the entries have variance \(1/d\) instead of 1, the length is about 1, not \(\sqrt{d}\). Both conventions appear in papers: unit variance when the vectors are data, variance \(1/d\) when someone wants the lengths to stay at 1. Reading which one a paper uses is the first step in reading its numbers.</p>
+</section>
+
+<section id="angle">
+<h2>Surprise two: any two random vectors are nearly perpendicular</h2>
+<p>Take two random vectors \(x\) and \(y\) and look at their dot product, \(\sum_i x_i y_i\). Each term is a product of two independent numbers with mean 0 and variance 1. The product has mean 0 and, since \(\mathbb{E}[x_i^2 y_i^2] = \mathbb{E}[x_i^2]\,\mathbb{E}[y_i^2] = 1\), variance 1. The \(d\) terms are independent, so their sum has mean 0 and variance \(d\): a dot product of spread \(\sqrt{d}\). The cosine divides by the two lengths, each about \(\sqrt{d}\), so the product of lengths is about \(d\):</p>
+<div class="eq">\[\cos\theta \;=\; \frac{x \cdot y}{\lVert x \rVert\, \lVert y \rVert} \;\approx\; \frac{\pm\sqrt{d}}{d} \;=\; \pm\frac{1}{\sqrt{d}}\]</div>
+<p class="eq-note">The cosine of the angle between two random directions has mean 0 and standard deviation \(1/\sqrt{d}\). At \(d = 4{,}096\) that is 0.016, which is 0.9 degrees. The derivation above uses "each length is about \(\sqrt{d}\)", so it is approximate. The exact result, for two independent uniformly random directions, is the same: standard deviation exactly \(1/\sqrt{d}\) in every dimension, which the table below confirms.</p>
+<figure class="fig wide" data-fig="hd-angle">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">dimension d <input type="range" data-param="u" min="0" max="3.7" step="0.01" value="0" data-format="fixed:2"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 2</span>The angle between two random vectors. Bars: sampled pairs. Red curve: the exact distribution, proportional to \(\sin^{d-2}\theta\) (see the box below). The text under the plot also reports the largest \(\lvert\cos\rvert\) among all 19,900 pairs of 200 random vectors, computed in your browser. Move the slider up, and the whole distribution crowds towards 90°.</figcaption>
+</figure>
+<div class="table-wrap"><table>
+<tr><th>dimension \(d\)</th><th>spread of \(\cos\theta\)</th><th>spread of the angle</th><th>pairs within 5° of 90°</th></tr>
+<tr><td class="num">2</td><td class="num">0.71</td><td class="num">52°</td><td class="num">6%</td></tr>
+<tr><td class="num">3</td><td class="num">0.58</td><td class="num">39°</td><td class="num">9%</td></tr>
+<tr><td class="num">10</td><td class="num">0.32</td><td class="num">19°</td><td class="num">20%</td></tr>
+<tr><td class="num">100</td><td class="num">0.10</td><td class="num">5.8°</td><td class="num">61%</td></tr>
+<tr><td class="num">1,000</td><td class="num">0.032</td><td class="num">1.8°</td><td class="num">99%</td></tr>
+<tr><td class="num">4,096</td><td class="num">0.016</td><td class="num">0.9°</td><td class="num">about 100%</td></tr>
+</table></div>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">cosine</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span> <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">4096</span><span class="p">):</span>
+    <span class="n">c</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">cosine</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">d</span><span class="p">))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2000</span><span class="p">)])</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">std</span><span class="p">(),</span> <span class="mi">4</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">d</span> <span class="o">**</span> <span class="o">-</span><span class="mf">0.5</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">degrees</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arccos</span><span class="p">(</span><span class="n">c</span><span class="p">))</span><span class="o">.</span><span class="n">std</span><span class="p">()),</span> <span class="mi">1</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">2 0.7116 0.7071 52.3
+10 0.319 0.3162 19.2
+100 0.0993 0.1 5.7
+1000 0.0305 0.0316 1.8
+4096 0.0155 0.0156 0.9
+</div>
+<p>The columns are \(d\), the standard deviation of the cosine of 2,000 random pairs, \(1/\sqrt{d}\), and the standard deviation of the angle in degrees. This also says what the last post's footnote from the Transformer paper means: the dot product of two vectors of unit-variance entries has standard deviation \(\sqrt{d_k}\), and a section below derives exactly that statement.</p>
+<details class="deep"><summary>Where the red curve comes from (going deeper)</summary><div class="body">
+<p>Fix the first vector. The set of vectors that make an angle \(\theta\) with it is a "ring": a sphere of one dimension fewer, whose radius is proportional to \(\sin\theta\). In \(d\) dimensions that ring has a size proportional to \(\sin^{d-2}\theta\), which is the red curve. For \(d = 2\) it is flat, so every angle is equally likely. For \(d = 3\), \(\sin\theta\, d\theta = -d(\cos\theta)\), which means the cosine itself is uniformly distributed between \(-1\) and 1 (Archimedes' observation about the sphere). As \(d\) grows, \(\sin^{d-2}\theta\) is a power of a number below 1 for every angle except 90°, and it dies off more steeply the larger the power: the curve becomes a spike at the equator.</p>
+</div></details>
+<h3>How many nearly perpendicular directions fit?</h3>
+<p>In the strict sense, at most \(d\) vectors can be exactly perpendicular to each other in \(d\) dimensions: the axes. Two perpendicular directions in the plane, three in a room, 4,096 in 4,096 dimensions. Surprise two suggests that allowing a little slack changes this a great deal. Ask instead for \(N\) unit vectors such that every pair has \(\lvert \cos \rvert \leq \varepsilon\). A standard bound says that for two random directions \(P(\lvert\cos\rvert > \varepsilon) \leq 2e^{-d\varepsilon^2/2}\). Among \(N\) random vectors there are fewer than \(N^2/2\) pairs, so if \(N^2 \cdot e^{-d\varepsilon^2/2} < 1\) then some set of \(N\) vectors has no bad pair. That is true whenever</p>
+<div class="eq">\[N \;<\; e^{\,d\varepsilon^2/4}\]</div>
+<p class="eq-note">The count grows exponentially with \(d\) (the exponential growth of Basics 6) for any fixed tolerance \(\varepsilon\). This is a guarantee, and a conservative one: drawing random vectors one after another does better, as the snippet shows. I checked the bound on the tail against the exact distribution for each row of the table.</p>
+<div class="table-wrap"><table>
+<tr><th>dimension \(d\)</th><th>every pair has \(\lvert\cos\rvert \leq\)</th><th>so every angle lies in</th><th>vectors guaranteed</th></tr>
+<tr><td class="num">64</td><td class="num">0.5</td><td class="num">60° to 120°</td><td class="num">54</td></tr>
+<tr><td class="num">4,096</td><td class="num">0.1</td><td class="num">84° to 96°</td><td class="num">28,000</td></tr>
+<tr><td class="num">4,096</td><td class="num">0.2</td><td class="num">78° to 102°</td><td class="num">\(6 \times 10^{17}\)</td></tr>
+<tr><td class="num">4,096</td><td class="num">0.3</td><td class="num">73° to 107°</td><td class="num">\(1 \times 10^{40}\)</td></tr>
+</table></div>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">count_until_too_close</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">eps</span><span class="p">):</span>
+    <span class="n">kept</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">while</span> <span class="kc">True</span><span class="p">:</span>
+        <span class="n">v</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">d</span><span class="p">);</span> <span class="n">v</span> <span class="o">/=</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>            <span class="c1"># a random direction (unit length)</span>
+        <span class="k">if</span> <span class="nb">any</span><span class="p">(</span><span class="nb">abs</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">dot</span><span class="p">(</span><span class="n">u</span><span class="p">,</span> <span class="n">v</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">eps</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">kept</span><span class="p">):</span> <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">kept</span><span class="p">)</span>    <span class="c1"># stop at the first pair that is too parallel</span>
+        <span class="n">kept</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">v</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">64</span><span class="p">):</span>
+    <span class="n">runs</span> <span class="o">=</span> <span class="p">[</span><span class="n">count_until_too_close</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">)]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">d</span> <span class="o">*</span> <span class="mf">0.5</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="mi">4</span><span class="p">),</span> <span class="mi">1</span><span class="p">),</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">runs</span><span class="p">)))</span>   <span class="c1"># guaranteed count, and what random draws achieve</span>
+<span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">eps</span> <span class="ow">in</span> <span class="p">((</span><span class="mi">4096</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">),</span> <span class="p">(</span><span class="mi">4096</span><span class="p">,</span> <span class="mf">0.2</span><span class="p">),</span> <span class="p">(</span><span class="mi">4096</span><span class="p">,</span> <span class="mf">0.3</span><span class="p">)):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">eps</span><span class="p">,</span> <span class="s2">"</span><span class="si">%.2g</span><span class="s2">"</span> <span class="o">%</span> <span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">d</span> <span class="o">*</span> <span class="n">eps</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">/</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">16 2.7 6
+32 7.4 20
+64 54.6 275
+4096 0.1 2.8e+04 
+4096 0.2 6.1e+17
+4096 0.3 1.1e+40</div>
+<p>In 64 dimensions, random draws reached a median of 275 vectors before some pair broke the \(\lvert\cos\rvert \leq 0.5\) limit, five times the guarantee of 54. In 4,096 dimensions, a limit of \(\lvert\cos\rvert \leq 0.2\) (no pair closer than 78° to parallel) still admits at least \(6 \times 10^{17}\) directions. The cost is not zero. Nearly perpendicular is not independent: if you add several of these directions together and then ask how much of one of them is in the sum, you read back a small amount, up to \(\varepsilon\) for each of the others, from the rest. That crosstalk is the price, and it explains how much a space can hold.</p>
+</section>
+
+<section id="distance">
+<h2>Surprise three: everything is equally far from everything</h2>
+<p>Distance is the length of a difference. The difference of two independent standard Gaussian numbers has variance 2, so each squared entry of the difference has mean 2 and variance 8, and the squared distance between two random points is a sum of \(d\) of those:</p>
+<div class="eq">\[\lVert x - y \rVert \;\approx\; \sqrt{2d} \,\pm\, 1\]</div>
+<p class="eq-note">The same argument as for the length. At \(d = 4{,}096\) the distance between two random points is \(\sqrt{8192} = 90.5\), give or take 1.</p>
+<p>So every pair of random points is the same distance apart, to within about 1%. Take one point and ask which of 400 others is nearest. The nearest is not much nearer than the farthest, and the question stops being useful. Figure 3 shows the effect, and then asks the same question of real data.</p>
+<figure class="fig wide" data-fig="hd-dist">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="mode"><button type="button" data-value="rand" class="on">random points</button><button type="button" data-value="names">real names</button></div>
+<label class="ctl">dimension d (random points) <input type="range" data-param="u" min="0.3" max="3.7" step="0.01" value="0.3" data-format="fixed:2"><output></output></label>
+<label class="ctl">name (real names) <input class="nc-text" type="text" value="emma" style="width:130px" aria-label="a name from the data"></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 3</span>Distances from one point to many others, each divided by the median distance. Random points: one random point against 400 others, in the dimension you choose. Real names: one name against all the other 29,493 distinct names, each a vector of 729 letter-pair counts (the vectors of the last post). The two numbers underneath are the nearest and farthest distance as a multiple of each other.</figcaption>
+</figure>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">4096</span><span class="p">):</span>
+    <span class="n">q</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+    <span class="n">dist</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">q</span> <span class="o">-</span> <span class="n">rng</span><span class="o">.</span><span class="n">standard_normal</span><span class="p">(</span><span class="n">d</span><span class="p">))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">400</span><span class="p">)])</span>    <span class="c1"># distances to 400 other random points</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">dist</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">dist</span><span class="p">)),</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">dist</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="mi">2</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">dist</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="o">/</span> <span class="n">dist</span><span class="o">.</span><span class="n">min</span><span class="p">(),</span> <span class="mi">2</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">2 0.12 1.19 4.07 33.79
+10 1.54 3.41 5.76 3.74
+100 10.92 13.67 16.06 1.47
+1000 42.2 44.75 47.21 1.12
+4096 87.89 90.29 92.64 1.05
+</div>
+<p>The columns are \(d\), the nearest distance, the median, the farthest, and farthest divided by nearest. This is the content of a result by Beyer, Goldstein, Ramakrishnan and Shaft (1999), "When is nearest neighbor meaningful?": under a broad set of conditions, much wider than independent entries, as the dimension grows the distance to the nearest data point approaches the distance to the farthest.</p>
+<p>The last step of Figure 3 does what theory leaves out, and uses the names. A name is a 729-dimensional vector, and yet the distances from <i>emma</i> to the other 29,493 names go from 1.00 (<i>ema</i>) to 4.69, with a median of 3.46. The nearest name is 0.29 of the median distance and the farthest is 4.7 times the nearest. For a fair comparison I drew as many random points (29,493) in the same 729 dimensions and measured the same way: the nearest is 0.89 of the median and the farthest 1.2 times the nearest. The names are not random. Most names have no letter pair in common with <i>emma</i> (67% have cosine exactly 0), and a few have many (143 have a cosine above 0.5). That structure is what the "true" or <strong>intrinsic dimension</strong> of data measures: how many directions the data actually varies in, which can be far fewer than the \(d\) numbers used to write it down. The theorem is a statement about unstructured points. It does not say that nearest-neighbour search fails on real data. It says that it works only to the extent that the data has structure, and that no help comes from dimension itself.</p>
+</section>
+
+<section id="volume">
+<h2>Surprise four: the volume is at the surface</h2>
+<p>Scale a ball by 10% in every direction and its volume does not shrink by 10%. Volume has \(d\) directions to shrink in, and each contributes a factor of 0.9, so the volume is multiplied by \(0.9^d\). In two dimensions, \(0.9^2 = 0.81\). In 100 dimensions \(0.9^{100} = 2.7 \times 10^{-5}\). The part of the ball that is not in the inner 90%, a shell of thickness 10% at the surface, is whatever is left:</p>
+<div class="eq">\[\text{share of the volume in the outer 10\%} \;=\; 1 - 0.9^d\]</div>
+<p class="eq-note">19% in two dimensions, 65% at \(d = 10\), 88% at \(d = 20\), 99.997% at \(d = 100\). It is a case of the exponential decay of Basics 6, in the number of dimensions. The Blum, Hopcroft and Kannan textbook gives the general statement as a bound: at least \(1 - e^{-\varepsilon d}\) of a ball's volume lies in the outer shell of relative width \(\varepsilon\).</p>
+<p>The same fact says what happens to a ball inside a cube. Put a ball of radius 1 inside the cube \([-1, 1]^d\), the smallest cube that holds it. The ball touches the middle of every face, a distance 1 from the centre. The cube's corners are at distance \(\sqrt{d}\) from the centre: in 100 dimensions, ten times farther than the faces. Almost all of the cube's volume is out in its \(2^d\) corners, where the ball does not reach. Figure 4 shows both facts.</p>
+<figure class="fig wide" data-fig="hd-volume">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">dimension d <input type="range" data-param="d" min="1" max="100" step="1" value="2" data-format="int"><output></output></label>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 4</span>Left: the share of the cube \([-1, 1]^d\) that the unit ball fills, on a logarithmic scale (each gridline is a factor of \(10^{20}\)). Right: the share of the ball's own volume that lies in its outer 10%. Both are exact formulas. Drag the slider, or use the narrated steps.</figcaption>
+</figure>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">100</span><span class="p">):</span>
+    <span class="n">ball_in_cube</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">((</span><span class="n">d</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">pi</span><span class="p">)</span> <span class="o">-</span> <span class="n">math</span><span class="o">.</span><span class="n">lgamma</span><span class="p">(</span><span class="n">d</span> <span class="o">/</span> <span class="mi">2</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">-</span> <span class="n">d</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>   <span class="c1"># ball of radius 1 in the cube [-1, 1]^d</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="s2">"</span><span class="si">%.3g</span><span class="s2">"</span> <span class="o">%</span> <span class="n">ball_in_cube</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mf">0.9</span> <span class="o">**</span> <span class="n">d</span><span class="p">,</span> <span class="mi">5</span><span class="p">))</span>      <span class="c1"># share of the cube taken by the ball; share of the ball in its outer 10%</span>
+</code></pre></div>
+<div class="outbox">2 0.785 0.19
+3 0.524 0.271
+10 0.00249 0.65132
+20 2.46e-08 0.87842
+100 1.87e-70 0.99997
+</div>
+<details class="deep"><summary>The volume of a ball, and why it peaks at five dimensions (going deeper)</summary><div class="body">
+<p>The volume of the unit ball in \(d\) dimensions is \(V_d = \pi^{d/2}/\Gamma(d/2 + 1)\), where \(\Gamma\) extends the factorial to non-integers (\(\Gamma(n + 1) = n!\)). The values are \(V_1 = 2\), \(V_2 = 3.14\), \(V_3 = 4.19\), \(V_4 = 4.93\), \(V_5 = 5.26\), \(V_6 = 5.17\), \(V_{10} = 2.55\) and \(V_{20} = 0.026\). The volume of the unit ball <em>peaks at five dimensions</em> and then falls towards zero: a ball of radius 1 in a high-dimensional space has an almost zero volume, because \(\pi^{d/2}\) grows slower than \(\Gamma(d/2 + 1)\), which is like a factorial. The code above divides \(V_d\) by the cube's volume \(2^d\). 3Blue1Brown's video on the formula (linked at the end) derives it and makes these counterintuitive facts more intuitive.</p>
+</div></details>
+<p>The same arithmetic is what papers mean by the <strong>curse of dimensionality</strong>. To cover a line with a grid of 10 points, you need 10 points; the square, 100; a 10-dimensional cube, \(10^{10}\); and a cube of 100 dimensions, \(10^{100}\), a number with 101 digits, far beyond anything that could ever be stored. It is exponential growth (Basics 6) with the dimension in the exponent, the same kind of wall as the count table that needed a row for every possible context. A method that needs data in every cell of a grid cannot work in high dimensions. Methods that work have to use structure instead.</p>
+<h3>The likeliest point is not a typical point</h3>
+<p>One more consequence concerns the bell curve itself. The density of a Gaussian vector is highest at the origin: \(e^{-\lVert x \rVert^2/2}\) is largest when \(x = 0\). Yet no random vector comes anywhere near the origin. A point at the typical distance \(\sqrt{d}\) has a density \(e^{-d/2}\) times lower than the origin: \(10^{-22}\) in 100 dimensions and \(10^{-217}\) in 1,000. What wins is that there is so much more volume out at radius \(\sqrt{d}\) than near the centre, and probability is density times volume.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">scipy.stats</span><span class="w"> </span><span class="kn">import</span> <span class="n">chi2</span>
+<span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="mi">4096</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="s2">"</span><span class="si">%.3g</span><span class="s2">"</span> <span class="o">%</span> <span class="n">chi2</span><span class="o">.</span><span class="n">cdf</span><span class="p">(</span><span class="mf">0.9</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">d</span><span class="p">,</span> <span class="n">d</span><span class="p">))</span>     <span class="c1"># chance a random Gaussian vector is shorter than 0.9 x sqrt(d)</span>
+</code></pre></div>
+<div class="outbox">10 0.381
+100 0.082
+1000 2.85e-06
+4096 1.71e-20
+</div>
+<p>In 10 dimensions, 38% of random vectors are shorter than 0.9 times the typical length. In 1,000 dimensions it is 3 in a million, and in 4,096, one in \(10^{20}\). This is the geometric version of a lesson from the softmax post: the single most likely outcome is not what a typical sample looks like. The bigram model at temperature zero gave the one-letter name "a" every time: the likeliest name, and nothing like a typical name from the dataset. Here the likeliest point is the origin, and no sample ever lands anywhere near it.</p>
+</section>
+
+<section id="project">
+<h2>Squeezing 729 numbers into 32</h2>
+<p>All of the above can be put to use. Suppose you want to shorten vectors, from 729 entries to far fewer, and keep the distances, cosines and neighbours roughly intact. You could try to find the best shorter vectors, and later posts will meet methods that learn them. Or you can use no learning at all: <strong>random projection</strong>. Draw \(k\) random directions in the original space, each with entries \(+1\) or \(-1\) (divided by \(\sqrt{k}\), so that lengths are preserved on average). The new vector's \(j\)-th entry is the dot product of the old vector with random direction \(j\). Surprise two says that these directions are nearly perpendicular, so they are, roughly, \(k\) independent measurements of the vector, and surprise one says each has an error of known size. The result is the <strong>Johnson-Lindenstrauss lemma</strong>.</p>
+<p>In the words of Dasgupta and Gupta's paper, any set of \(n\) points can be embedded in \(k = O(\log n / \varepsilon^2)\) dimensions without changing the distance between any pair of points by more than a factor of \(1 \pm \varepsilon\). The number of dimensions depends on the number of points \(n\) and the error \(\varepsilon\) you accept, and not on the dimension you started with. The proof gives an explicit sufficient size:</p>
+<div class="eq">\[k \;\geq\; \frac{4 \ln n}{\varepsilon^2/2 - \varepsilon^3/3}\]</div>
+<p class="eq-note">For \(n = 10^6\) points and \(\varepsilon = 0.1\), \(k \geq 11{,}841\), the value that scikit-learn's <code>johnson_lindenstrauss_min_dim</code> returns (its documentation calls the estimate conservative). For \(\varepsilon = 0.5\) it is 663. For the 29,494 names at \(\varepsilon = 0.1\), \(k \geq 8{,}821\).</p>
+<p>That is more than the 729 we started with, so on this data the guarantee proves nothing. The guarantee is a worst case over all possible point sets. How well does a random projection do on the names themselves? Figure 5 tries it.</p>
+<figure class="fig wide" data-fig="hd-project">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">dimensions kept k <input type="range" data-param="ki" min="0" max="6" step="1" value="3" data-format="int"><output></output></label>
+<label class="ctl">name <input class="nc-text" type="text" value="emma" style="width:130px" aria-label="a name from the data"></label>
+<button class="fbtn" type="button" data-action="again">new random directions</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 5</span>Random projection of the 729-dimensional letter-pair vectors of all 29,494 distinct names. Left: the cosine of 280 pairs of names (half random, half sharing the first two letters) before the projection (across) and after it (up); the dashed lines are one typical error, \(1/\sqrt{k}\), from the diagonal. Right: the eight nearest names to the chosen name, found with the original vectors and with the projected ones. The sliders for \(k\) run through 4, 8, 16, 32, 64, 128 and 256.</figcaption>
+</figure>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span><span class="o">,</span><span class="w"> </span><span class="nn">collections</span><span class="o">,</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="n">names</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="nb">open</span><span class="p">(</span><span class="s2">"names.txt"</span><span class="p">)</span><span class="o">.</span><span class="n">read</span><span class="p">()</span><span class="o">.</span><span class="n">split</span><span class="p">()))</span>
+<span class="n">code</span> <span class="o">=</span> <span class="p">{</span><span class="n">c</span><span class="p">:</span> <span class="n">i</span> <span class="o">+</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="s2">"abcdefghijklmnopqrstuvwxyz"</span><span class="p">)}</span>               <span class="c1"># 0 marks the start and the end</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">pairs</span><span class="p">(</span><span class="n">w</span><span class="p">):</span>
+    <span class="n">s</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">code</span><span class="p">[</span><span class="n">c</span><span class="p">]</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">w</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">collections</span><span class="o">.</span><span class="n">Counter</span><span class="p">(</span><span class="n">a</span> <span class="o">*</span> <span class="mi">27</span> <span class="o">+</span> <span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">:]))</span>                <span class="c1"># letter-pair counts: a vector with 729 positions</span>
+<span class="n">vecs</span> <span class="o">=</span> <span class="p">[</span><span class="n">pairs</span><span class="p">(</span><span class="n">w</span><span class="p">)</span> <span class="k">for</span> <span class="n">w</span> <span class="ow">in</span> <span class="n">names</span><span class="p">]</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">project</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">seed</span><span class="p">):</span>
+    <span class="n">R</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">choice</span><span class="p">([</span><span class="o">-</span><span class="mf">1.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">],</span> <span class="n">size</span><span class="o">=</span><span class="p">(</span><span class="mi">729</span><span class="p">,</span> <span class="n">k</span><span class="p">))</span> <span class="o">/</span> <span class="n">math</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>   <span class="c1"># k random +-1 directions</span>
+    <span class="n">P</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">names</span><span class="p">),</span> <span class="n">k</span><span class="p">))</span>
+    <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">vecs</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">pair</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="n">v</span><span class="o">.</span><span class="n">items</span><span class="p">():</span> <span class="n">P</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span> <span class="o">*</span> <span class="n">R</span><span class="p">[</span><span class="n">pair</span><span class="p">]</span>                       <span class="c1"># new coordinate j = dot product with random direction j</span>
+    <span class="k">return</span> <span class="n">P</span> <span class="o">/</span> <span class="n">np</span><span class="o">.</span><span class="n">linalg</span><span class="o">.</span><span class="n">norm</span><span class="p">(</span><span class="n">P</span><span class="p">,</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">keepdims</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>    <span class="c1"># (at k = 8 a few names project to exactly zero; their cosines are NaN and outrank nothing)</span>
+<span class="n">q</span><span class="p">,</span> <span class="n">target</span> <span class="o">=</span> <span class="n">names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"emma"</span><span class="p">),</span> <span class="n">names</span><span class="o">.</span><span class="n">index</span><span class="p">(</span><span class="s2">"ema"</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">128</span><span class="p">):</span>
+    <span class="n">ranks</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">20</span><span class="p">):</span>
+        <span class="n">P</span> <span class="o">=</span> <span class="n">project</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">seed</span><span class="p">);</span> <span class="n">c</span> <span class="o">=</span> <span class="n">P</span> <span class="o">@</span> <span class="n">P</span><span class="p">[</span><span class="n">q</span><span class="p">];</span> <span class="n">c</span><span class="p">[</span><span class="n">q</span><span class="p">]</span> <span class="o">=</span> <span class="o">-</span><span class="mi">9</span>
+        <span class="n">ranks</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">int</span><span class="p">((</span><span class="n">c</span> <span class="o">&gt;</span> <span class="n">c</span><span class="p">[</span><span class="n">target</span><span class="p">])</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>                                <span class="c1"># where "ema" lands among the 29,493 other names</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">ranks</span><span class="p">)),</span> <span class="nb">max</span><span class="p">(</span><span class="n">ranks</span><span class="p">),</span> <span class="nb">sum</span><span class="p">(</span><span class="n">r</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">ranks</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">8 22 241 2
+16 1 4 13
+32 1 1 20
+128 1 1 20
+</div>
+<p>The columns are \(k\), the median rank of <i>ema</i> among the neighbours of <i>emma</i> over 20 different random projections, the worst rank, and the number of projections in which <i>ema</i> was still first. At \(k = 32\), a vector 23 times shorter than the original, <i>ema</i> came first in all 20 projections. At \(k = 8\) it came first in 2 of 20 and the median rank was 22. Between those the projection turns from useless to reliable. Over 300 random pairs of names, the measured error of a cosine tracked \(1/\sqrt{k}\) closely: 0.35 at \(k = 8\), 0.12 at \(k = 64\) and 0.03 at \(k = 1024\), against 0.354, 0.125 and 0.031. That is the square-root law one more time: a cosine estimated from \(k\) random measurements has error \(1/\sqrt{k}\), the same spread as the cosine of two random vectors of Surprise two.</p>
+<p>Random projection is used when the data is too large or too high-dimensional to handle, and scikit-learn ships it as a standard tool (Gaussian and sparse variants). The \(\pm 1\) matrices used here follow Achlioptas (2003), who showed that entries from \(\{-1, 0, +1\}\) are enough. It is also the simplest way to see that high dimensions are spacious: a projection to 32 random directions loses almost nothing of a neighbourhood structure because the information does not need many numbers to be pinned down, only enough that the measurement error falls below the gaps between neighbours.</p>
+</section>
+
+<section id="paper">
+<h2>How a paper writes this</h2>
+<div class="table-wrap"><table>
+<tr><th>In a paper</th><th>Read it as</th></tr>
+<tr><td>\(x \sim \mathcal{N}(0, I_d)\)</td><td>\(x\) is a random vector of \(d\) independent standard Gaussian entries. \(\sim\) means "is drawn from". \(I_d\) is the identity table of the next post; here it only says "independent entries, same variance, no preferred direction". Also called a <strong>spherical</strong> or <strong>isotropic</strong> Gaussian.</td></tr>
+<tr><td>\(\mathcal{N}(\mu, \sigma^2)\)</td><td>Gaussian with mean \(\mu\) and variance \(\sigma^2\). A few papers put the standard deviation in the second slot, so check.</td></tr>
+<tr><td>\(S^{d-1}\)</td><td>the unit sphere in \(\mathbb{R}^d\): all vectors of length 1. The \(d-1\) counts the dimensions of the surface itself (a circle is \(S^1\)).</td></tr>
+<tr><td>\(\lVert x \rVert \approx \sqrt{d}\), \(O(1/\sqrt{d})\), \(\Theta(\sqrt{d})\)</td><td>the length concentrates at \(\sqrt{d}\); an error shrinking like \(1/\sqrt{d}\); a quantity growing exactly like \(\sqrt{d}\) (big-O from Basics 6).</td></tr>
+<tr><td>"with high probability", "w.h.p."</td><td>the probability of the statement failing goes to 0 as \(d\) grows, or is below a stated \(\delta\).</td></tr>
+<tr><td>"concentration of measure"</td><td>a quantity that depends on many independent parts stays very close to its typical value (the length, the cosine, the distance).</td></tr>
+<tr><td>"nearly orthogonal", "\(\varepsilon\)-orthogonal"</td><td>\(\lvert \langle x, y \rangle \rvert \leq \varepsilon\) for unit vectors \(x\) and \(y\).</td></tr>
+<tr><td>"curse of dimensionality"</td><td>the amount of data or computation needed grows exponentially with \(d\).</td></tr>
+<tr><td>"intrinsic dimension"</td><td>how many directions the data really varies in, as opposed to the \(d\) numbers used to write it down.</td></tr>
+<tr><td>an inequality of the form \((1 \pm \varepsilon)\) on squared distances</td><td>the Johnson-Lindenstrauss guarantee, written out under the table.</td></tr>
+<tr><td>\(d \gg 1\), "in high dimensions"</td><td>\(d\) large enough that these approximations are good; for the cosine already at \(d\) of a few hundred.</td></tr>
+</table></div>
+<p>The Johnson-Lindenstrauss guarantee is usually written as</p>
+<div class="eq">\[(1-\varepsilon)\,\lVert u - v \rVert^2 \;\leq\; \lVert f(u) - f(v) \rVert^2 \;\leq\; (1+\varepsilon)\,\lVert u - v \rVert^2\]</div>
+<p class="eq-note">for every pair of points \(u, v\), where \(f\) is the map to fewer dimensions, followed by \(k = O(\varepsilon^{-2} \log n)\).</p>
+<h3>One real formula, taken apart: the footnote of the attention paper</h3>
+<p>The last post quoted the Transformer paper's explanation of why attention divides its scores by \(\sqrt{d_k}\). Its footnote says to "assume that the components of \(q\) and \(k\) are independent random variables with mean 0 and variance 1", and states that their dot product then has mean 0 and variance \(d_k\). The footnote gives no calculation, because the authors expected the reader to do it. With this post's rules, it takes four lines:</p>
+<ol>
+<li>Each term \(q_i k_i\) has mean \(\mathbb{E}[q_i]\,\mathbb{E}[k_i] = 0\), since the two are independent.</li>
+<li>Its variance is \(\mathbb{E}[q_i^2]\,\mathbb{E}[k_i^2] = 1 \times 1 = 1\). (Simulated for a million pairs: 1.001.)</li>
+<li>The \(d_k\) terms are independent, so their variances add: the sum has variance \(d_k\).</li>
+<li>The standard deviation is \(\sqrt{d_k}\), which is 8 for the \(d_k = 64\) of the paper. Dividing by \(\sqrt{d_k}\) brings it back to 1, whatever \(d_k\) is.</li>
+</ol>
+<p>That the scores come in with a spread of \(\sqrt{d_k}\) is arithmetic. What the paper adds is a claim about consequences: "pushing the softmax function into regions where it has extremely small gradients". The simulation of the last post showed the first half of that: with 10 random keys at \(d = 512\), the softmax already puts 96% of its weight on one key, without the scaling. Why a nearly one-hot softmax has small gradients is a question for the derivatives post.</p>
+<h3>A second one: the lemma as it is stated</h3>
+<p>The last row of the table above is the Johnson-Lindenstrauss guarantee. Dasgupta and Gupta's paper introduces it as: any \(n\)-point subset of Euclidean space "can be embedded in \(k = O(\log n/\varepsilon^2)\) dimensions without distorting the distances between any pair of points by more than a factor of \((1 \pm \varepsilon)\)". Everything in that sentence now has a meaning: an embedding is a map to fewer dimensions; "distances" means L2 norms of differences; \(O(\log n/\varepsilon^2)\) is the size that the \(1/\sqrt{k}\) error of Figure 5 implies when you ask for error \(\varepsilon\) on each of \(n^2\) pairs at once (the \(\log n\) pays for the union over the pairs, as in the box above); and the sentence has no \(d\) in it.</p>
+</section>
+
+<section id="slips">
+<h2>Common slips</h2>
+<ul>
+<li><strong>"Nearest neighbours are meaningless in high dimensions."</strong> That holds for unstructured points. Real data has structure, and the names show it: the nearest name to <i>emma</i> is at 0.29 of the median distance, where as many random points in the same 729 dimensions would have it at 0.89.</li>
+<li><strong>A cosine of 0.3 is "low".</strong> In 3 dimensions it is. In 4,096 dimensions, random pairs have a cosine of \(\pm 0.016\), so 0.3 is 19 standard deviations above chance. The useful yardstick is the cosine in units of \(1/\sqrt{d}\).</li>
+<li><strong>The baseline is not always zero.</strong> Random Gaussian vectors have a mean cosine of 0, but vectors of counts cannot be negative: for two random names, the mean cosine is 0.06 and 67% of pairs have exactly 0 (the expected random value, \(1/\sqrt{729} = 0.037\), does not apply). Check what "unrelated" looks like in the data at hand.</li>
+<li><strong>Variance conventions.</strong> Entries of variance 1 give a length of \(\sqrt{d}\); entries of variance \(1/d\) give a length of about 1. And \(\mathcal{N}(0, \sigma^2)\) usually has the variance in the second slot, but not in every paper.</li>
+<li><strong>"Dimension" has three meanings:</strong> the number of entries \(d\) of a vector; an axis of a table of numbers (what <code>dim=1</code> means in code, covered in the next post); and the intrinsic dimension of data. Papers and code use the same word for each.</li>
+<li><strong>Nearly perpendicular is not independent.</strong> A space can hold exponentially many nearly perpendicular directions, but the small overlaps add up when many are combined: reading one direction back out of a sum of many picks up crosstalk of size about \(\varepsilon\) per other term.</li>
+<li><strong>Random projection is not dimension reduction in the learned sense.</strong> It keeps distances approximately and finds no structure. It is cheap because it learns nothing, and loses accuracy with it: the figure shows the neighbours stable at \(k = 32\) and lost at \(k = 8\).</li>
+<li><strong>The bound is not the behaviour.</strong> The proven \(k\) for the Johnson-Lindenstrauss lemma (8,821 for these names at \(\varepsilon = 0.1\)) is larger than the original 729 dimensions, while 32 worked in the experiment. The guarantee covers every possible set of points at once.</li>
+</ul>
+</section>
+
+<section id="ahead">
+<h2>Looking ahead</h2>
+<p>Several threads of this post continue later in the series. The terms in bold are explained there.</p>
+<ul>
+<li><strong>Matrices.</strong> The random projection is a <strong>matrix</strong> multiplied by a vector: \(k\) dot products at once, one per row. The next post covers matrices, the transpose and the identity \(I_d\) in the notation table.</li>
+<li><strong>Gradients.</strong> The attention paper's "extremely small gradients" refers to how steeply a softmax output changes when its input changes, which is nearly zero when the softmax is nearly one-hot. The post on derivatives derives it.</li>
+<li><strong>Averages and noise.</strong> The \(1/\sqrt{n}\) law that did the work here is also the law for the average of \(n\) examples in a batch, which is why the size of a batch changes how noisy a training step is.</li>
+<li><strong>The attention post</strong> in Foundations uses the \(\sqrt{d_k}\) scaling derived above, and the weights of a network are initialised with variances like \(1/d\) so that the lengths of the vectors stay put as the width grows.</li>
+<li><strong>Embeddings.</strong> The embedding posts compare learned vectors with cosines. This post gives their yardstick: how many multiples of \(1/\sqrt{d}\) a cosine is above chance, and how many nearly perpendicular directions the space has available.</li>
+<li><strong>Floating point.</strong> Sums of many terms are where numerical precision is lost, which the post on floating point studies.</li>
+</ul>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<div class="callout insight"><span class="label">what to remember</span>
+<ul>
+<li>The sum of \(d\) independent numbers of variance 1 has a standard deviation of \(\sqrt{d}\) (variances add; scaling squares). An average has \(1/\sqrt{d}\). Everything here is that rule applied to different sums.</li>
+<li>A <strong>Gaussian</strong> vector has no preferred direction (its density depends only on length). Its <strong>length</strong> is \(\sqrt{d}\) with a spread of about 0.71 for every \(d\): a thin shell.</li>
+<li>The <strong>cosine</strong> of two random directions has spread \(1/\sqrt{d}\): 0.016 at \(d = 4{,}096\). Random vectors are nearly perpendicular, and the dot product's spread of \(\sqrt{d_k}\) is why attention divides by \(\sqrt{d_k}\).</li>
+<li>A space holds at least \(e^{d\varepsilon^2/4}\) unit vectors with all pairwise \(\lvert\cos\rvert \leq \varepsilon\): exponentially many nearly perpendicular directions, though at most \(d\) exactly perpendicular ones.</li>
+<li>The distance between random points is \(\sqrt{2d} \pm 1\): nearest and farthest converge (ratio 1.05 at \(d = 4{,}096\)). Real data, with structure, does not (farthest ÷ nearest is 4.7 for the names, against 1.2 for as many random points in the same 729 dimensions), so nearest-neighbour search works in proportion to the data's structure.</li>
+<li>Volume is in the corners and at the surface: the unit ball fills \(1.9 \times 10^{-70}\) of its cube at \(d = 100\); \(1 - 0.9^d\) of a ball's volume is in its outer 10%. Covering space with a grid needs exponentially many points: the curse of dimensionality.</li>
+<li>The likeliest point of a Gaussian (the origin) is not typical; samples sit on the shell at \(\sqrt{d}\). The most likely outcome and a typical outcome differ.</li>
+<li><strong>Random projection</strong> to \(k\) dimensions with random \(\pm 1\) directions keeps cosines to within about \(1/\sqrt{k}\). The Johnson-Lindenstrauss lemma says \(k = O(\log n/\varepsilon^2)\) suffices, with no \(d\) in it. On the names, 32 of 729 dimensions kept the nearest neighbour; 8 did not.</li>
+</ul>
+</div>
+</section>
+
+<section id="questions" class="faq">
+<h2>Questions</h2>
+<details><summary>1. A random Gaussian vector has 10,000 entries. What are its typical length and the spread of its length?</summary><div><p>The typical length is \(\sqrt{10{,}000} = 100\), and the spread is about \(1/\sqrt{2} = 0.71\): the length is 100 give or take 0.71, less than 1%.</p></div></details>
+<details><summary>2. A sum of 100 independent numbers each has variance 4. What is the standard deviation of the sum, and of the average?</summary><div><p>The variance of the sum is \(100 \times 4 = 400\), so the standard deviation is 20. The average divides the sum by 100, which divides the variance by \(100^2\): variance \(400/10{,}000 = 0.04\) and standard deviation 0.2, which is \(2/\sqrt{100}\), the single-number standard deviation over \(\sqrt{n}\).</p></div></details>
+<details><summary>3. Show that the product of two independent mean-0, variance-1 numbers has variance 1. Then give the standard deviation of the dot product of two such random vectors in \(d\) dimensions.</summary><div><p>With mean 0, the variance of a product \(XY\) of independent numbers is \(\mathbb{E}[X^2 Y^2] = \mathbb{E}[X^2]\,\mathbb{E}[Y^2] = 1 \times 1\), since \(\mathbb{E}[X^2]\) is the variance when the mean is 0. The dot product is a sum of \(d\) independent such products, so its variance is \(d\) and its standard deviation \(\sqrt{d}\).</p></div></details>
+<details><summary>4. Why is the spread of the dot product \(\sqrt{d}\) but that of the cosine \(1/\sqrt{d}\)?</summary><div><p>The cosine is the dot product divided by the two lengths. Each length is about \(\sqrt{d}\), so together they are about \(d\), and the spread becomes \(\sqrt{d}/d = 1/\sqrt{d}\).</p></div></details>
+<details><summary>5. Two random vectors in 2,500 dimensions: what is the spread of their cosine, and about how far from 90° do their angles typically fall?</summary><div><p>\(1/\sqrt{2500} = 0.02\). For a small cosine \(c\), the angle is about \(90° - c\) radians, and 0.02 radians is 1.15°. Typical pairs are within about 1.15° of perpendicular, and about two thirds of them (one standard deviation) within that.</p></div></details>
+<details><summary>6. Why does attention divide by \(\sqrt{d_k}\), not by \(d_k\)? What does the division achieve for \(d_k = 64\)?</summary><div><p>For independent unit-variance entries, the dot product has standard deviation \(\sqrt{d_k}\), which is 8 for \(d_k = 64\). Dividing by \(\sqrt{d_k}\) returns the spread to 1. Dividing by \(d_k\) would shrink it to \(1/\sqrt{d_k} = 0.125\), which would make the softmax inputs almost equal and the weights almost uniform.</p></div></details>
+<details><summary>7. In 10 dimensions, what share of the cube \([-1, 1]^{10}\) does the unit ball fill? How far away are the corners?</summary><div><p>0.0025, or about one part in 400 (\(\pi^5/(120 \cdot 1024) = 0.00249\)). The corners are \(\sqrt{10} = 3.16\) from the centre, while the faces are at distance 1.</p></div></details>
+<details><summary>8. What share of a 100-dimensional ball's volume lies within 1% of the surface? Within 10%?</summary><div><p>Within the outer 1%: \(1 - 0.99^{100} = 0.634\). Within the outer 10%: \(1 - 0.9^{100} = 0.99997\). Nearly two thirds of the volume is in the outer one percent of the radius.</p></div></details>
+<details><summary>9. Theory says that in high dimensions the nearest point is barely nearer than the farthest. Why does nearest-neighbour search work on real data?</summary><div><p>The theorem is about points with independent entries. Real data lies near a structure with far fewer degrees of freedom than the \(d\) numbers used to write it down (low intrinsic dimension), so there are clusters and true neighbours. For <i>emma</i>, the farthest name is 4.7 times as far as the nearest, against 1.2 for as many random points in the same 729 dimensions.</p></div></details>
+<details><summary>10. At most how many vectors in 4,096 dimensions can be exactly perpendicular to one another? How many are guaranteed to exist if every pair may have \(\lvert\cos\rvert \leq 0.1\)?</summary><div><p>At most 4,096: exactly perpendicular vectors are linearly independent, and a space of \(d\) dimensions holds at most \(d\) of them. With the 0.1 allowance the guarantee is \(e^{4096 \times 0.01/4} = e^{10.24} \approx 28{,}000\), already about seven times more. With 0.2, it is \(6 \times 10^{17}\).</p></div></details>
+<details><summary>11. A random projection to \(k = 400\) dimensions is used to estimate cosines. About how large is the error?</summary><div><p>About \(1/\sqrt{400} = 0.05\) per cosine, a typical value (one standard deviation). To make it 0.025, you need \(k = 1{,}600\): halving the error takes four times as many dimensions.</p></div></details>
+<details><summary>12. What does the Johnson-Lindenstrauss lemma say about \(k\)? What does it not depend on?</summary><div><p>For \(n\) points and distortion \(\varepsilon\), \(k = O(\log n / \varepsilon^2)\) random dimensions suffice, for example \(k \geq 4 \ln n / (\varepsilon^2/2 - \varepsilon^3/3)\). It does not depend on the original dimension \(d\). For \(n = 10^6\) and \(\varepsilon = 0.5\), the bound is 663.</p></div></details>
+<details><summary>13. A vector has entries drawn from \(\mathcal{N}(0, 1/d)\). What is its approximate length?</summary><div><p>Each squared entry has mean \(1/d\), so \(\lVert x \rVert^2 \approx d \times 1/d = 1\), and the length is about 1, with a spread of about \(0.71/\sqrt{d}\). Scaling every entry of a unit-variance vector by \(1/\sqrt{d}\) takes its length from \(\sqrt{d}\) to 1.</p></div></details>
+<details><summary>14. The Gaussian density is highest at the origin. Why do random vectors in 1,000 dimensions almost never come near it?</summary><div><p>Probability is density times volume. The density is higher near the origin, by \(e^{d/2}\) (\(10^{217}\) at \(d = 1{,}000\)) compared with a point at the typical radius \(\sqrt{d}\), but the volume at that radius exceeds the volume near the origin by a factor that is larger still, because volume grows like \(r^d\). The result is that only about 3 in a million vectors are shorter than 0.9 of the typical length.</p></div></details>
+<details><summary>15. Two embeddings of dimension 4,096 have a cosine of 0.3. Compare with random vectors.</summary><div><p>Random vectors have a cosine with standard deviation \(1/\sqrt{4096} = 0.0156\). A cosine of 0.3 is \(0.3/0.0156 = 19\) standard deviations above chance, which random vectors never reach. The same number in 3 dimensions would be 0.5 standard deviations above chance.</p></div></details>
+</section>
+
+<section id="learn-more">
+<h2>Learn more</h2>
+<div class="learn">
+<a href="https://www.youtube.com/watch?v=fsLh-NYhOoU"><span class="kind">video</span><span class="t">The most beautiful formula not enough people understand (volumes of high-dimensional balls)</span><span class="who">3Blue1Brown</span></a>
+<a href="https://www.cs.cornell.edu/jeh/book.pdf"><span class="kind">book chapter</span><span class="t">Foundations of Data Science, chapter 2: High-Dimensional Space (free PDF)</span><span class="who">Blum, Hopcroft and Kannan</span></a>
+<a href="https://www.math.uci.edu/~rvershyn/papers/HDP-book/HDP-book.html"><span class="kind">book</span><span class="t">High-Dimensional Probability: An Introduction with Applications in Data Science (free)</span><span class="who">Roman Vershynin</span></a>
+<a href="https://link.springer.com/chapter/10.1007/3-540-49257-7_15"><span class="kind">paper</span><span class="t">When Is "Nearest Neighbor" Meaningful?</span><span class="who">Beyer, Goldstein, Ramakrishnan and Shaft, 1999</span></a>
+<a href="https://stanford.edu/class/cs114/readings/JL-Dasgupta.pdf"><span class="kind">paper</span><span class="t">An elementary proof of a theorem of Johnson and Lindenstrauss</span><span class="who">Dasgupta and Gupta, 2003</span></a>
+<a href="https://doi.org/10.1016/S0022-0000(03)00025-4"><span class="kind">paper</span><span class="t">Database-friendly random projections: Johnson-Lindenstrauss with binary coins</span><span class="who">Achlioptas, 2003</span></a>
+<a href="https://scikit-learn.org/stable/modules/random_projection.html"><span class="kind">documentation</span><span class="t">Random projection (and the Johnson-Lindenstrauss bound as a function)</span><span class="who">scikit-learn</span></a>
+<a href="https://en.wikipedia.org/wiki/Curse_of_dimensionality"><span class="kind">reference</span><span class="t">Curse of dimensionality</span><span class="who">Wikipedia</span></a>
+<a href="https://en.wikipedia.org/wiki/Concentration_of_measure"><span class="kind">reference</span><span class="t">Concentration of measure</span><span class="who">Wikipedia</span></a>
+<a href="https://en.wikipedia.org/wiki/Volume_of_an_n-ball"><span class="kind">reference</span><span class="t">Volume of an n-ball (the formula and its table)</span><span class="who">Wikipedia</span></a>
+</div>
+<p>Next in the series: <strong>matrices, tensors and shapes</strong>: what a table of vectors is, how a model computes thousands of dot products in one step, and how to read the shapes and the \(\top\) that papers write everywhere.</p>
+</section>
+
+<section id="references" class="refs">
+<h2>References</h2>
+<ol>
+<li>A. Blum, J. Hopcroft, R. Kannan. <a href="https://www.cs.cornell.edu/jeh/book.pdf">Foundations of Data Science</a>. Cambridge University Press, 2020. Chapter 2: the volume of the unit ball and its concentration near the surface (section 2.4), the Gaussian Annulus Theorem (2.6), and random projection and the Johnson-Lindenstrauss lemma (2.7).</li>
+<li>K. Beyer, J. Goldstein, R. Ramakrishnan, U. Shaft. <a href="https://link.springer.com/chapter/10.1007/3-540-49257-7_15">When Is "Nearest Neighbor" Meaningful?</a> In <em>International Conference on Database Theory (ICDT)</em>, 1999. doi:10.1007/3-540-49257-7_15.</li>
+<li>S. Dasgupta, A. Gupta. <a href="https://stanford.edu/class/cs114/readings/JL-Dasgupta.pdf">An elementary proof of a theorem of Johnson and Lindenstrauss</a>. <em>Random Structures &amp; Algorithms</em> 22(1), 60-65, 2003. doi:10.1002/rsa.10073. (The quoted statement is from the introduction; the explicit bound \(k \geq 4(\varepsilon^2/2 - \varepsilon^3/3)^{-1}\ln n\) is the one implemented in scikit-learn.)</li>
+<li>W. B. Johnson, J. Lindenstrauss. Extensions of Lipschitz mappings into a Hilbert space. <em>Contemporary Mathematics</em> 26, 189-206, 1984.</li>
+<li>D. Achlioptas. <a href="https://doi.org/10.1016/S0022-0000(03)00025-4">Database-friendly random projections: Johnson-Lindenstrauss with binary coins</a>. <em>Journal of Computer and System Sciences</em> 66(4), 671-687, 2003.</li>
+<li>scikit-learn documentation. <a href="https://scikit-learn.org/stable/modules/random_projection.html">Random projection</a>. (The values 663, 11,841 and 1,112,658 of <code>johnson_lindenstrauss_min_dim</code> for \(n = 10^6\); the description of the bound as conservative.)</li>
+<li>A. Vaswani et al. <a href="https://arxiv.org/abs/1706.03762">Attention Is All You Need</a>. 2017. Section 3.2.1 and footnote 4.</li>
+<li>R. Vershynin. <a href="https://www.math.uci.edu/~rvershyn/papers/HDP-book/HDP-book.html">High-Dimensional Probability</a>. Cambridge University Press, 2018.</li>
+<li>Wikipedia. <a href="https://en.wikipedia.org/wiki/Volume_of_an_n-ball">Volume of an n-ball</a>, for the formula \(V_d = \pi^{d/2}/\Gamma(d/2+1)\).</li>
+<li>Outputs shown in this post come from running NumPy 2.4.6 and SciPy on the compute node. A. Karpathy. <a href="https://github.com/karpathy/makemore">makemore</a>: the names dataset (MIT licence).</li>
+</ol>
+</section>
+
+<nav class="series-nav" aria-label="Series"><a class="prev" href="/blog/vectors/"><span>← Previous</span>Basics: Vectors, Dot Products and Norms</a><span class="empty"></span></nav>
+</article>
+</div>
+</main>
+<footer class="footer"><div class="wrap">
+<span>© 2026 Somshekar M · Static site, no trackers.</span>
+<span class="links"><a href="https://github.com/somshekar632000">GitHub</a><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a><a href="https://medium.com/@somshekarm241">Medium</a><a href="/feed.xml">RSS</a></span>
+</div></footer>
+</body></html>

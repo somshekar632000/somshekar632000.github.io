@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basics: Logits, Softmax and Temperature · Rank Zero</title>
+<meta name="description" content="Logits, softmax and temperature explained: why softmax is an exponential, what logit means, and why large scores overflow half precision.">
+<meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
+<meta name="author" content="Somshekar M">
+<link rel="canonical" href="https://somshekar632000.github.io/blog/softmax/">
+<meta property="og:type" content="article"><meta property="article:published_time" content="2026-12-04T00:00:00+05:30"><meta property="article:modified_time" content="2026-12-04T00:00:00+05:30"><meta property="article:author" content="https://somshekar632000.github.io/"><meta property="article:tag" content="Basics"><meta property="article:tag" content="Logits"><meta property="article:tag" content="Softmax"><meta property="article:tag" content="Temperature"><meta property="article:tag" content="Numerical stability">
+<meta property="og:site_name" content="Rank Zero">
+<meta property="og:title" content="Basics: Logits, Softmax and Temperature · Rank Zero">
+<meta property="og:description" content="Logits, softmax and temperature explained: why softmax is an exponential, what logit means, and why large scores overflow half precision.">
+<meta property="og:url" content="https://somshekar632000.github.io/blog/softmax/">
+<meta property="og:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="627">
+<meta property="og:image:alt" content="Rank Zero: language models, from the basics up. A figure from the series, showing the likelihood of a coin&#x27;s bias.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Basics: Logits, Softmax and Temperature · Rank Zero">
+<meta name="twitter:description" content="Logits, softmax and temperature explained: why softmax is an exponential, what logit means, and why large scores overflow half precision.">
+<meta name="twitter:image" content="https://somshekar632000.github.io/assets/img/og-rank-zero.png">
+<link rel="alternate" type="application/rss+xml" title="Rank Zero" href="/feed.xml">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0e13'/%3E%3Ctext x='5' y='22' font-family='monospace' font-size='15' fill='%2334d399'%3Er0%3C/text%3E%3C/svg%3E">
+<script>(function(){try{var t=localStorage.getItem("theme");if(!t)t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";document.documentElement.setAttribute("data-theme",t);}catch(e){}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Noto+Sans+Kannada:wght@400;600&display=swap">
+<link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/article.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css"><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script><script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js"></script>
+<script defer src="/assets/js/site.js"></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"BlogPosting","headline":"Basics: Logits, Softmax and Temperature","description":"Logits, softmax and temperature explained: why softmax is an exponential, what logit means, and why large scores overflow half precision.","url":"https://somshekar632000.github.io/blog/softmax/","mainEntityOfPage":{"@type":"WebPage","@id":"https://somshekar632000.github.io/blog/softmax/"},"image":["https://somshekar632000.github.io/assets/img/og-rank-zero.png"],"datePublished":"2026-12-04T00:00:00+05:30","dateModified":"2026-12-04T00:00:00+05:30","author":{"@type":"Person","name":"Somshekar M","url":"https://somshekar632000.github.io/","sameAs":["https://github.com/somshekar632000","https://www.linkedin.com/in/somshekar-m","https://medium.com/@somshekarm241"]},"inLanguage":"en","keywords":"Basics, Logits, Softmax, Temperature, Numerical stability","timeRequired":"PT33M","isPartOf":{"@type":"Blog","name":"Rank Zero","url":"https://somshekar632000.github.io/blog/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://somshekar632000.github.io/"},{"@type":"ListItem","position":2,"name":"Rank Zero","item":"https://somshekar632000.github.io/blog/"},{"@type":"ListItem","position":3,"name":"Basics: Logits, Softmax and Temperature","item":"https://somshekar632000.github.io/blog/softmax/"}]}]}</script>
+</head>
+<body>
+<header class="nav"><div class="nav-inner">
+<a class="nav-logo" href="/"><span class="dot"></span>somshekar<span class="rank">@rank0</span></a>
+<button class="nav-menu" type="button" aria-label="Menu">☰</button>
+<ul class="nav-links">
+<li><a href="/">Home</a></li><li><a href="/blog/" class="on">Rank Zero</a></li><li><a href="/#projects">Projects</a></li>
+<li><a href="https://github.com/somshekar632000">GitHub</a></li><li><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a></li>
+<li><button class="theme-btn" type="button" aria-label="Toggle light and dark theme">☀</button></li>
+</ul></div></header>
+<script defer src="/assets/js/fig.js"></script><script defer src="/assets/js/figures/softmax.js"></script>
+<main>
+<header class="article-head" style="--c: var(--text-2)"><div class="wrap">
+<p class="eyebrow"><a href="/blog/#basics">Basics · 05</a></p>
+<h1>Basics: Logits, Softmax and Temperature</h1>
+<p class="dek">The last step of every classifier and every language model turns a handful of arbitrary numbers into probabilities. Books give the formula in one line. This post is about what that line hides: why it is an exponential, why only the gaps between scores matter, why &quot;softmax&quot; is a misnomer, what the word &quot;logit&quot; means and what it buys you, why a score of 12 can break half-precision arithmetic, and why the most likely name under a bigram model, at temperature zero, is the single letter &quot;a&quot;.</p>
+<div class="meta"><span>Somshekar M</span><span>Published <time datetime="2026-12-04">December 4, 2026</time></span><span>33 min read</span></div>
+<div class="tag-row" style="margin-top:12px"><span class="tag">Basics</span><span class="tag">Logits</span><span class="tag">Softmax</span><span class="tag">Temperature</span><span class="tag">Numerical stability</span></div>
+
+</div></header>
+<div class="article-layout" style="--c: var(--text-2)">
+<nav class="toc" aria-label="Contents"><h2>Contents</h2><ol><li><a href="#recipe">Why an exponential? Four recipes that try</a></li><li><a href="#logits">What a logit is: scores are log-odds, and evidence adds</a></li><li><a href="#softmax">Softmax, taken apart</a></li><li><a href="#temperature">Temperature</a></li><li><a href="#big">Big logits, and the arithmetic that breaks</a></li><li><a href="#confusions">Ways to fool yourself</a></li><li><a href="#ahead">Looking ahead</a></li><li><a href="#takeaways">Key takeaways</a></li><li><a href="#questions">Questions</a></li><li><a href="#learn-more">Learn more</a></li><li><a href="#references">References</a></li></ol></nav>
+<article class="prose">
+
+
+<section id="start">
+<p>Picture the instant after a model has read "q" and must say what comes next. What it holds is not a set of probabilities. It is a list of ordinary numbers, one per possible next letter, which can be positive or negative and of any size: 5.33 for u, 3.33 for the end of the name, 2.56 for a, and so on. We call these numbers <strong>scores</strong>, or, in the jargon you will meet everywhere, <strong>logits</strong>. Everything the previous four posts did, scoring a model by surprise, perplexity and likelihood, needs probabilities. Turning scores into probabilities is a single function, called <strong>softmax</strong>, and it sits at the end of nearly every classifier and language model ever built. It also appears inside attention, which comes later in the series.</p>
+<p>Books give it in one line: \(p_i = e^{z_i} / \sum_j e^{z_j}\). Then they move on. The line hides a surprising number of questions that a careful reader should be bothered by. Why an exponential and not a square? Why does adding 100 to every score change nothing? Why is a function called "softmax" not a soft maximum? What is a "logit" actually the logarithm of? What does temperature do, and why can you not set it to zero? Why does a score of 12 break arithmetic that the model uses all day? Those are the questions this post is about.</p>
+<p>The running example is the same one as before: the <strong>bigram model</strong> of the names. A bigram is a pair of neighbouring symbols, and a bigram model predicts each letter from only the one before it (it was defined in the first post, together with the unigram and the trigram). Its whole knowledge is a table of counts, such as "after q, the letter u followed 206 times out of 272". We will see that this table is already a table of scores in disguise.</p>
+<div class="callout start"><span class="label">before you start</span>
+<p><strong>You should know:</strong> probabilities, the chain rule, Bayes' rule and underflow (<a href="/blog/probability/">Basics: Probability</a>), surprise, entropy and cross-entropy (<a href="/blog/information/">Basics: Information</a>), perplexity as the number of equally likely choices (<a href="/blog/perplexity/">Basics: Perplexity</a>), and the negative log-likelihood loss with its one-hot target (<a href="/blog/likelihood/">Basics: Likelihood and Loss Functions</a>). The exponential function \(e^x\) is the number \(e = 2.718\ldots\) raised to the power \(x\); it is the opposite of the natural logarithm \(\ln\), and its one property we lean on is \(e^{a+b} = e^a \cdot e^b\).</p>
+<p><strong>You will learn:</strong> what a logit is, and why the word means log-odds; why softmax has to be built on the exponential; why only the differences between scores matter; how counting a table is softmax in disguise; how the loss reads straight off the scores; why "softmax" is really a soft argmax and the soft maximum has another name; what temperature does, with real names generated live; why temperature zero does not exist; how big scores overflow half, single and double precision, and the one-line fix; and two tricks that production models use to keep their scores under control.</p>
+<p><strong>How to read the figures:</strong> each is a narrated animation. Use <b>Next</b>, the arrow keys or <b>Play</b>; afterwards the controls are yours.</p>
+</div>
+<div class="callout insight"><span class="label">the whole post in one paragraph</span>
+<p>A model's raw output is a list of scores, called logits. Softmax turns them into probabilities by exponentiating each score and dividing by the total. The exponential is not a choice among equals: it is the only function for which adding a constant to every score changes nothing, which is why only the gaps between scores matter, and the gap between two scores is the logarithm of the odds between those two options (that is why they are called logits). Evidence therefore adds up on the score line. The cross-entropy loss is the gap between the true option's score and \(\log Z\), the log of the total, a smooth maximum of all the scores. Dividing the scores by a temperature sharpens or flattens the distribution: at temperature 0 the model always says its favourite, which for the names is the single letter "a". Large scores overflow the arithmetic of real hardware, and the cure is to subtract the largest score before exponentiating, which is why library loss functions want scores, never probabilities.</p>
+</div>
+</section>
+
+<section id="recipe">
+<h2>Why an exponential? Four recipes that try</h2>
+<p>Let us pretend we do not know the answer and try to design the conversion ourselves. After the letter q the model's scores are: u 2, end 1, a 0.5, i \(-1\). We want a recipe that gives probabilities. A reasonable recipe should satisfy three demands. The results must be <strong>positive</strong> and add up to 1. A <strong>higher score must mean a higher probability</strong>. And, since a score is just a number someone chose to write down, the zero of the scale is arbitrary, like the zero of a temperature scale: <strong>adding the same number to every score should change nothing</strong>. Figure 1 tests four recipes against the three demands.</p>
+<figure class="fig wide" data-fig="sm-why">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">u <input type="range" data-param="z0" min="-4" max="6" step="0.1" value="2" data-format="fixed:1"><output></output></label>
+<label class="ctl">end <input type="range" data-param="z1" min="-4" max="6" step="0.1" value="1" data-format="fixed:1"><output></output></label>
+<label class="ctl">a <input type="range" data-param="z2" min="-4" max="6" step="0.1" value="0.5" data-format="fixed:1"><output></output></label>
+<label class="ctl">i <input type="range" data-param="z3" min="-4" max="6" step="0.1" value="-1" data-format="fixed:1"><output></output></label>
+<label class="ctl">add to every score <input type="range" data-param="s" min="-20" max="20" step="0.5" value="0" data-format="fixed:1"><output></output></label>
+<button class="fbtn" type="button" data-action="reset">reset</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 1</span>Four ways to turn four scores into probabilities, each graded on three demands: all probabilities positive, a higher score never gets a lower probability, and adding the same number to every score changes nothing. Red marks a failure. Drag any score, or shift them all together with the last slider, and watch which recipes break. Only the exponential passes everything, always.</figcaption>
+</figure>
+<p>The exponential wins for a reason that is not an accident. \(e^{z}\) is positive for any \(z\), however negative. It always increases, so the ranking survives. And because \(e^{z + c} = e^{z} \cdot e^{c}\), adding \(c\) to every score multiplies every exponential by the same factor \(e^{c}\), and dividing by the total cancels that factor exactly. The exponential <strong>turns adding into multiplying</strong>, and a common multiplier is invisible once you normalize. That is the formula's deepest property, and everything else in this post follows from it.</p>
+<details class="deep"><summary>Is the exponential the only function that works? (going deeper)</summary><div class="body">
+<p>Yes, once you insist on the third demand. Suppose a recipe turns scores into weights \(f(z)\) and then normalizes. Shift-proofness means that the ratio \(f(z+c)/f(z)\) depends on the shift \(c\) alone, not on the score \(z\) it started from; call it \(g(c)\). Then shifting by \(c\) and then by \(d\) must equal shifting by \(c + d\), so \(g(c+d) = g(c)\,g(d)\). The only positive, continuous functions that turn sums into products are exponentials, \(g(c) = e^{ac}\) for some constant \(a\), and then \(f(z) = f(0)\,e^{az}\). So the demand fixes the family completely, and leaves exactly one free setting, the constant \(a\). That constant is the <strong>inverse temperature</strong>, which gets its own section below. In other words, <em>the exponential is forced, and temperature is the only freedom there is</em>.</p>
+<p>The same function was found independently in several fields. In physics it is the Boltzmann distribution, due to Ludwig Boltzmann (1868) and presented in full by Josiah Willard Gibbs (1902): the probability of a state falls off as \(e^{-E/kT}\) with its energy \(E\), the normalizing total \(Z\) is called the <em>partition function</em>, and the \(T\) is a real temperature. In decision theory it is credited to R. Duncan Luce, who derived it from an axiom about choices. In machine learning, as the next sections show, it arrives through log-odds.</p>
+</div></details>
+</section>
+
+<section id="logits">
+<h2>What a logit is: scores are log-odds, and evidence adds</h2>
+<p>The word "logit" is used loosely in machine learning for "the raw score before softmax". Its real meaning is narrower and more useful. Take a probability \(p\). The <strong>odds</strong> of an event are \(p/(1-p)\): how many times more likely it is to happen than not. A probability of 0.75 is odds of 3 to 1; 0.5 is even odds; 0.01 is odds of 1 to 99. The <strong>logit</strong> of \(p\) is the natural logarithm of the odds, also called the <strong>log-odds</strong>:</p>
+<div class="eq">\[\text{logit}(p) = \ln \frac{p}{1-p}\]</div>
+<p>(The word was introduced by the statistician Joseph Berkson in 1944, as an abbreviation of "logistic unit". Log-odds themselves were already in use in the late nineteenth century.) A logit takes a probability trapped between 0 and 1 and stretches it onto the whole number line: 0.5 maps to 0, 0.99 to 4.6, 0.01 to \(-4.6\). Why bother? Because on that stretched line, <strong>evidence adds up</strong>.</p>
+<p>Recall the example from the first post. A site receives 10,000 posts, 1 in 100 abusive. A classifier flags 95% of abusive posts and 2% of normal ones, and a flagged post turns out to be abusive with probability 95/293 = 32.4%. Bayes' rule gave that answer. Here is the same answer in a different bookkeeping: start with the log-odds of the base rate, then <em>add</em> the logarithm of how many times more likely a flag is for an abusive post than for a normal one.</p>
+<figure class="fig wide" data-fig="sm-odds">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">starting probability (%) <input type="range" data-param="p0" min="0.1" max="99" step="0.1" value="1" data-format="fixed:1"><output></output></label>
+<label class="ctl">flags abusive posts (%) <input type="range" data-param="tp" min="5" max="99.9" step="0.5" value="95" data-format="fixed:1"><output></output></label>
+<label class="ctl">flags normal posts (%) <input type="range" data-param="fp" min="0.1" max="50" step="0.1" value="2" data-format="fixed:1"><output></output></label>
+<label class="ctl">second clue: times likelier if abusive <input type="range" data-param="l2" min="0.1" max="10" step="0.05" value="3" data-format="fixed:2"><output></output></label>
+<label class="ctl">third clue (below 1 points the other way) <input type="range" data-param="l3" min="0.1" max="10" step="0.05" value="0.25" data-format="fixed:2"><output></output></label>
+<button class="fbtn" type="button" data-action="next">add the next clue</button>
+<button class="fbtn" type="button" data-action="reset">reset</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 2</span>Top: a score (log-odds) built up by adding the evidence from each clue, one bar per clue. Bottom: the curve that turns a score back into a probability. The dot is the current total. Press "add the next clue" and change any of the numbers, including the starting probability, and the answer is always the sum.</figcaption>
+</figure>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="n">logit</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">p</span><span class="p">:</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">p</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">p</span><span class="p">))</span>
+<span class="n">sigmoid</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">s</span><span class="p">:</span> <span class="mi">1</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">s</span><span class="p">))</span>        <span class="c1"># the reverse: from a score back to a probability</span>
+<span class="n">score</span> <span class="o">=</span> <span class="n">logit</span><span class="p">(</span><span class="mf">0.01</span><span class="p">)</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mf">0.95</span> <span class="o">/</span> <span class="mf">0.02</span><span class="p">)</span>       <span class="c1"># starting log-odds, plus the log of the likelihood ratio</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">score</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+<span class="n">score</span> <span class="o">+=</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>                              <span class="c1"># a second, independent clue, 3 times likelier if abusive</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">round</span><span class="p">(</span><span class="n">sigmoid</span><span class="p">(</span><span class="n">score</span><span class="p">),</span> <span class="mi">4</span><span class="p">))</span>
+</code></pre></div>
+<div class="outbox">0.3242
+0.5901</div>
+<p>That addition is no trick of this example; it is how Bayes' rule works in general. Writing the rule in terms of odds, <em>posterior odds = prior odds × likelihood ratio</em>, and taking logarithms turns the product into a sum. Each independent clue contributes a fixed amount to the score, whatever has come before. This is what a "logit" means in a model: a score that behaves like accumulated evidence for an option.</p>
+<p>It also explains the curve at the bottom of Figure 2, the <strong>sigmoid</strong> \(1/(1+e^{-s})\), which is the logit's reverse. Probabilities near 0 and 1 are squeezed, but scores are spread evenly: moving from 90% to 99% takes 2.4 units of evidence, and from 99% to 99.9% takes another 2.3. <strong>Every extra "nine" costs the same.</strong> That is how a model can be 99.9% sure without anything strange happening to its scores, and it is why very confident predictions are cheap to produce and surprisingly expensive to be wrong about, as the likelihood post showed.</p>
+<p>With more than two options, the same reading carries over to the <em>differences</em>: the gap between the scores of two options is the logarithm of the odds between them, \(z_i - z_j = \ln(p_i / p_j)\). The scores 2.0 and 0.1 mean the first option is \(e^{1.9} = 6.7\) times as likely as the second. With exactly two options, the softmax of the two scores is the sigmoid of their gap, so softmax is the many-option version of the same curve:</p>
+<div class="eq">\[\frac{e^{z_1}}{e^{z_1} + e^{z_2}} = \frac{1}{1 + e^{-(z_1 - z_2)}} = \text{sigmoid}(z_1 - z_2)\]</div>
+</section>
+
+<section id="softmax">
+<h2>Softmax, taken apart</h2>
+<p>Now the formula in full. Given scores \(z_1, \ldots, z_K\) for \(K\) options:</p>
+<div class="eq">\[p_i = \frac{e^{z_i}}{Z}, \qquad Z = \sum_{j=1}^{K} e^{z_j}\]</div>
+<p class="eq-note">\(z_i\) is the score of option \(i\), \(p_i\) its probability, and \(Z\) the total of all the exponentials, the <strong>normalizer</strong>. Its logarithm, \(\log Z\), will matter a great deal. Two steps: exponentiate every score, then divide by the total. Nothing else.</p>
+<figure class="fig wide" data-fig="sm-anatomy">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<label class="ctl"><select data-role="row" style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px" aria-label="which context"></select></label>
+<label class="ctl"><select data-role="true" style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px" aria-label="which symbol is the true next one"></select></label>
+<label class="ctl">add to every score <input type="range" data-param="s" min="-8" max="8" step="0.1" value="0" data-format="fixed:1"><output></output></label>
+<label class="ctl">multiply every score by <input type="range" data-param="a" min="0.2" max="4" step="0.05" value="1" data-format="fixed:2"><output></output></label>
+<button class="fbtn" type="button" data-action="reset">reset</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 3</span>Softmax on a real row of the bigram table. Panel 1: the scores, which are the natural logarithms of the counts. Panel 2: their exponentials. Panel 3: the exponentials divided by their total, which are the probabilities. The dashed line in panel 1 is \(\log Z\). Pick any letter and either dataset, add a constant to every score (nothing changes in panel 3) or multiply them (the distribution sharpens or flattens), and pick the true next letter to see its loss as the gap between its score and \(\log Z\).</figcaption>
+</figure>
+<p>Four things are worth taking from the figure.</p>
+<ul>
+<li><strong>Counting is softmax in disguise.</strong> If you take the logarithm of each count and apply softmax, the exponential undoes the logarithm and the division by the total turns counts into fractions. So the counted table of the likelihood post, built by counting, is exactly the softmax of the log-counts, to the last decimal place (the largest difference in this example, over a table of 27 outcomes, is below \(10^{-15}\)). The scores of the bigram model are \(\ln(\text{count})\). A neural network gets its scores in a different way, but the step after that is the same.</li>
+<li><strong>Only the gaps matter.</strong> The same probabilities come out whether the scores are \(\ln(\text{count})\), or \(\ln(\text{count}) + 3\), or \(\ln(\text{count}) - 5\). Scores have no zero of their own. That sounds like a technicality; it has a consequence in section 6. A model's scores come with one setting that the loss never sees, and nothing stops it from drifting.</li>
+<li><strong>Softmax never produces a hard 0 or a hard 1 from finite scores.</strong> The exponential of any finite number is positive, so every option keeps some probability, however small. In the bigram example a letter that never followed q has a count of 0, a score of \(-\infty\), and exactly zero probability, which is the infinite-loss problem of the first posts. A model whose scores are ordinary finite numbers cannot make that mistake by construction.</li>
+<li><strong>The loss is a gap.</strong> For a one-hot target, the loss from the previous post is \(-\ln p_{\text{true}}\). Substitute \(p_i = e^{z_i}/Z\):</li>
+</ul>
+<div class="eq">\[\text{loss} \;=\; -\ln \frac{e^{z_{\text{true}}}}{Z} \;=\; \log Z \;-\; z_{\text{true}}\]</div>
+<p>The last step of the figure draws it. \(\log Z\) sits just above the largest score; the loss is the distance by which the true option's score falls short of it. You can lower the loss by raising the true score, or by lowering the others (which lowers \(\log Z\)), and since only gaps matter these are two views of one thing.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">logsumexp</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>                                   <span class="c1"># log Z, computed safely (more on this in section 6)</span>
+    <span class="n">m</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">m</span> <span class="o">+</span> <span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">m</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">z</span><span class="p">))</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">softmax</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="n">lz</span> <span class="o">=</span> <span class="n">logsumexp</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">lz</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">z</span><span class="p">]</span>
+<span class="n">z</span> <span class="o">=</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">softmax</span><span class="p">(</span><span class="n">z</span><span class="p">)])</span>
+<span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">softmax</span><span class="p">([</span><span class="n">x</span> <span class="o">+</span> <span class="mi">100</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">z</span><span class="p">])])</span>   <span class="c1"># add 100 to every score: nothing changes</span>
+<span class="n">y</span> <span class="o">=</span> <span class="mi">1</span>                                                          <span class="c1"># suppose option number 1 is the true one</span>
+<span class="nb">print</span><span class="p">(</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">softmax</span><span class="p">(</span><span class="n">z</span><span class="p">)[</span><span class="n">y</span><span class="p">]),</span> <span class="n">logsumexp</span><span class="p">(</span><span class="n">z</span><span class="p">)</span> <span class="o">-</span> <span class="n">z</span><span class="p">[</span><span class="n">y</span><span class="p">])</span>           <span class="c1"># the loss, two ways</span>
+</code></pre></div>
+<div class="outbox">[0.659, 0.2424, 0.0986]
+[0.659, 0.2424, 0.0986]
+1.4170300162778338 1.4170300162778338</div>
+<h3>Softmax is not a soft maximum</h3>
+<p>The name is a trap. A <em>maximum</em> returns a number, the largest score. Softmax returns a whole distribution, whose peak is at the option with the largest score. It is a smooth version of the <strong>argmax</strong>, the function that returns <em>which</em> option is largest (as a distribution with 1 on that option and 0 elsewhere). The function that really is a smooth maximum is the logarithm of the normalizer, \(\log Z\), called <strong>logsumexp</strong>. It is always sandwiched between the largest score and the largest score plus \(\ln K\):</p>
+<div class="eq">\[\max_i z_i \;\leq\; \log \sum_{j=1}^{K} e^{z_j} \;\leq\; \max_i z_i + \ln K\]</div>
+<p>For the scores 2.0, 1.0 and 0.1: \(2.0 \leq 2.417 \leq 3.099\). The first inequality holds because the sum contains \(e^{\max}\) itself plus positive terms; the second because each of the \(K\) terms is at most \(e^{\max}\). If one score towers over the rest, logsumexp is very close to the maximum, which is why the loss gap above is small when the model is right and about as large as the true score's shortfall when it is wrong. (The textbook by Goodfellow, Bengio and Courville agrees: it "would perhaps be better to call the softmax function 'softargmax', but the current name is an entrenched convention".)</p>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>Where the name came from.</strong> In machine learning the term is credited to John Bridle, in two 1989 conference papers. He wanted a network's outputs to be probabilities, and proposed a "normalised exponential" that "preserves the rank order of its input values, and is a differentiable generalisation of the 'winner-take-all' operation of picking the maximum value. For this reason we like to refer to it as softmax." So the intent was always the argmax. The same exponential had existed for a century in physics, and as Luce's choice rule in decision theory; what the machine learning papers added was to put it at the end of a trainable network and to score it with the log loss of the previous post.</p>
+</div>
+</section>
+
+<section id="temperature">
+<h2>Temperature</h2>
+<p>The one free constant the earlier box found, the inverse temperature, is easy to use. Divide every score by a number \(T\), the <strong>temperature</strong>, before the softmax:</p>
+<div class="eq">\[p_i(T) = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}\]</div>
+<p class="eq-note">\(T = 1\) is the ordinary softmax. This borrows the physicist's meaning: the Boltzmann distribution above, in which a hot system spreads over many states and a cold one settles into the lowest.</p>
+<p>A small temperature magnifies the gaps between scores, so the largest takes almost everything. A large temperature shrinks the gaps, so everything gets about the same share. In the limits, \(T \to 0\) gives the argmax and \(T \to \infty\) gives the uniform distribution over every option whose score is not \(-\infty\). Temperature never changes the <em>ranking</em>, only how decisively the ranking is expressed. Figure 4 runs the bigram model of the names as a name generator, at a temperature you control.</p>
+<figure class="fig wide" data-fig="sm-temp">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<div class="seg" data-param="corpus"><button type="button" data-value="names" class="on">English names</button><button type="button" data-value="kannada">Kannada words</button></div>
+<label class="ctl"><select style="font:inherit;background:var(--bg-3);color:var(--text);border:1px solid var(--line-2);border-radius:8px;padding:3px 6px" aria-label="which context"></select></label>
+<label class="ctl">temperature <input type="range" data-param="u" min="-1.7" max="1.3" step="0.01" value="0" data-format="fixed:2"><output></output></label>
+<button class="fbtn" type="button" data-action="again">new samples</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 4</span>The bigram model run at different temperatures. Left: the model's distribution for the next symbol (the start of a name by default; pick any letter), with its entropy and perplexity. Right: fourteen names the model makes up, choosing every letter at random from its tempered distribution. Bottom: the loss of the same model on names it never saw, for each temperature. The slider is logarithmic, from 0.02 to 20.</figcaption>
+</figure>
+<p>Four observations from the figure, which are easier to remember than any formula.</p>
+<ul>
+<li><strong>Temperature is a dial on perplexity.</strong> At \(T = 1\) the distribution over the first letter is as hard to guess as a fair die with 19.0 sides (perplexity, from the third post). At \(T = 0.5\) it is 11.2 sides, at \(T = 2\) 23.5, and at \(T = 10\) 25.9, nearly the 26 sides of a die with a face for every letter that can start a name. Temperature controls the effective number of choices directly.</li>
+<li><strong>Temperature 0 is the joke from the first post.</strong> At \(T = 0.02\) the first letter is a with a probability that rounds to 1, and after a the end of the name wins with probability 0.99995. All fourteen names are the single letter "a": the favourite name of the model, produced every time. For the Kannada words, the greedy path gives "ಸ್", a consonant carrying the mark that removes its vowel, which is not a word. Always taking the single most likely choice gives output that is typical of nothing.</li>
+<li><strong>High temperature is a random keyboard.</strong> At \(T = 10\), every letter that ever followed the last one is nearly equally likely, and names run on until the program cuts them off (shown with an ellipsis). Note one thing: the end-of-name symbol still cannot appear after the first letter, since a count of 0 is a score of \(-\infty\), and no temperature turns \(-\infty\) into anything else.</li>
+<li><strong>The best temperature is 1.00, for a model fitted by counting.</strong> On the 10% of names held out of the counting, the loss is lowest at exactly \(T = 1\), 3.544 bits per symbol, and rises on both sides. The same is true for the Kannada words (3.706 bits). A model fitted to the data by counting is calibrated, in the sense that its confidence matches how often it is right. Neural networks are not guaranteed to be.</li>
+</ul>
+<p>Two practical points. First, you can temper a distribution you already hold as probabilities, without going back to the scores: raise each probability to the power \(1/T\) and renormalize. For \(T = 0.5\), square them and divide by the total. Second, you can <em>sample</em> from \(\text{softmax}(z/T)\) without ever computing it. The trick from the first post, the Gumbel-max trick, is exactly this: add independent Gumbel noise \(g_i = -\ln(-\ln U_i)\) to each tempered score and take the argmax.</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">math</span><span class="o">,</span><span class="w"> </span><span class="nn">random</span>
+<span class="n">z</span> <span class="o">=</span> <span class="p">[</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">1.0</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">T</span> <span class="ow">in</span> <span class="p">(</span><span class="mf">0.1</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">):</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">T</span><span class="p">,</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">softmax</span><span class="p">([</span><span class="n">x</span> <span class="o">/</span> <span class="n">T</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">z</span><span class="p">])])</span>      <span class="c1"># softmax from the previous snippet</span>
+<span class="n">random</span><span class="o">.</span><span class="n">seed</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">counts</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+<span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">200000</span><span class="p">):</span>
+    <span class="n">g</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">random</span><span class="o">.</span><span class="n">random</span><span class="p">()))</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">z</span><span class="p">]</span>            <span class="c1"># one Gumbel number per option</span>
+    <span class="n">counts</span><span class="p">[</span><span class="nb">max</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">z</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">g</span><span class="p">[</span><span class="n">i</span><span class="p">])]</span> <span class="o">+=</span> <span class="mi">1</span>             <span class="c1"># add to the scores, take the argmax</span>
+<span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">c</span> <span class="o">/</span> <span class="mi">200000</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">counts</span><span class="p">],</span> <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">softmax</span><span class="p">(</span><span class="n">z</span><span class="p">)])</span>
+</code></pre></div>
+<div class="outbox">0.1 [1.0, 0.0, 0.0]
+0.5 [0.864, 0.117, 0.019]
+1 [0.659, 0.242, 0.099]
+2 [0.502, 0.304, 0.194]
+10 [0.366, 0.331, 0.303]
+[0.6584, 0.2421, 0.0995] [0.659, 0.2424, 0.0986]</div>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>"Temperature 0" in practice.</strong> The formula divides by \(T\), so \(T = 0\) is a division by zero. Software handles it in one of two ways. Hugging Face's text-generation library refuses, with an error that says "<code>temperature</code> (=0.0) has to be a strictly positive float, otherwise your next token scores will be invalid. If you're looking for greedy decoding strategies, set <code>do_sample=False</code>" (observed by running version 5.23.0). Some hosted APIs accept a temperature of 0 and quietly switch to taking the highest score. Either way, "temperature 0" means "always pick the argmax", with all the consequences you saw above, and with ties and floating point rounding it is not even guaranteed to be perfectly repeatable.</p>
+<p><strong>Temperature as a repair tool.</strong> The loss curve in Figure 4 has its bottom at \(T = 1\) because a counting model is already calibrated. A neural network trained by minimizing the log loss does not always end up that way, and the fix proposed by Guo and colleagues (2017) is to fit a single temperature on held-out data and divide the scores by it. In their words, "on most datasets, temperature scaling &#8211; a single-parameter variant of Platt Scaling &#8211; is surprisingly effective at calibrating predictions." It cannot change which option is ranked first, only how confident the model sounds.</p>
+</div>
+</section>
+
+<section id="big">
+<h2>Big logits, and the arithmetic that breaks</h2>
+<p>Everything so far treated numbers as exact. A computer stores them with a limited range, and the exponential is the fastest-growing thing in arithmetic. The first posts said that a product of many probabilities <em>underflows</em>, meaning it becomes too small to represent and rounds to 0. The exponential gives the mirror problem, <strong>overflow</strong>: the result is too large and becomes infinity. The largest score that survives exponentiation is the logarithm of the largest number the format can hold:</p>
+<div class="table-wrap"><table>
+<tr><th>Number format</th><th>Largest number</th><th>Largest score it can exponentiate</th></tr>
+<tr><td>float16 ("half precision"), common in training</td><td class="num">65,504</td><td class="num">\(\ln 65{,}504 = 11.09\)</td></tr>
+<tr><td>float32 ("single precision")</td><td class="num">\(3.4 \times 10^{38}\)</td><td class="num">88.72</td></tr>
+<tr><td>float64 ("double precision"), Python's default</td><td class="num">\(1.8 \times 10^{308}\)</td><td class="num">709.78</td></tr>
+</table></div>
+<p>A score of 12 is not a big score. A model produces such values every day, and in half precision \(e^{12} = 162{,}755\) is already infinity.</p>
+<figure class="fig wide" data-fig="sm-big">
+<div class="fig-stage"><canvas></canvas></div>
+<div class="fig-steps"></div>
+<p class="fig-explore">explore</p>
+<div class="fig-controls">
+<label class="ctl">largest score <input type="range" data-param="L" min="0" max="900" step="1" value="3" data-format="int"><output></output></label>
+<label class="ctl">how far the correct option sits below it <input type="range" data-param="g" min="0" max="200" step="1" value="0" data-format="int"><output></output></label>
+<button class="fbtn" type="button" data-action="safe">naive / safe softmax</button>
+<button class="fbtn" type="button" data-action="reset">reset</button>
+<span class="readout"></span>
+</div>
+<figcaption><span class="fig-num">Figure 5</span>Softmax on four scores (the largest one, then 1.5, 3 and 5 below it, plus the "how far below" setting for the last, which is the correct option) in three number formats. The strips show which scores each format can exponentiate (green) and which overflow or underflow (red). The cards show the exponentials, the probabilities, and the loss if the last option is right, computed naively or with the safe method. The scale is the square root of the score, so that 12, 100 and 800 all fit.</figcaption>
+</figure>
+<p>The cure is almost embarrassingly small, and it is the reason the function in the previous section was written the way it was. <strong>Subtract the largest score from every score before exponentiating.</strong> Since only gaps matter, the probabilities are identical in exact arithmetic. But now the largest exponent is \(e^0 = 1\) and every other is smaller, so nothing can overflow. Here is the naive version breaking in plain Python, and the safe one not:</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="k">def</span><span class="w"> </span><span class="nf">softmax_naive</span><span class="p">(</span><span class="n">z</span><span class="p">):</span>
+    <span class="n">e</span> <span class="o">=</span> <span class="p">[</span><span class="n">math</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">z</span><span class="p">]</span>
+    <span class="k">return</span> <span class="p">[</span><span class="n">x</span> <span class="o">/</span> <span class="nb">sum</span><span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">e</span><span class="p">]</span>
+<span class="k">try</span><span class="p">:</span>
+    <span class="n">softmax_naive</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])</span>
+<span class="k">except</span> <span class="ne">OverflowError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"OverflowError:"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">softmax</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">])])</span>      <span class="c1"># the safe version from before</span>
+</code></pre></div>
+<div class="outbox">OverflowError: math range error
+[1.0, 0.0]</div>
+<p>(Plain Python raises an error; the number libraries used for real models return infinity instead, and infinity divided by infinity is <em>NaN</em>, "not a number", which then spreads through every calculation that touches it. A single NaN in a loss can ruin a training run that has been going for days.)</p>
+<p>The same trap exists at the other end, and it is the more insidious one. Suppose the correct option has a score 1000 below the top. Its probability, \(e^{-1000}\), is far below anything a computer can store, so it becomes exactly 0, and the loss \(-\ln 0\) is infinite, for a mistake that costs just 1000 nats:</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="k">try</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">softmax</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">])[</span><span class="mi">0</span><span class="p">]))</span>        <span class="c1"># form the probability first, then take its log</span>
+<span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">"ValueError:"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<span class="n">zz</span> <span class="o">=</span> <span class="p">[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">]</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">zz</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">logsumexp</span><span class="p">(</span><span class="n">zz</span><span class="p">))</span>                          <span class="c1"># log of the probability, computed from the scores directly</span>
+</code></pre></div>
+<div class="outbox">ValueError: math domain error
+-1000.0</div>
+<p>This is why the loss in Figure 3 was written as \(\log Z - z_{\text{true}}\) and not as \(-\ln p_{\text{true}}\). Computing the log-probability straight from the scores never forms a tiny probability, and gets the right answer however large the gap is. It also settles the trap that ended the likelihood post, where PyTorch's cross-entropy function returned 0.7017 instead of 0.2413 for the same example: that function expects <em>scores</em>, does the safe softmax and the log in one step, and so must not be handed probabilities. Its documentation says the input "is expected to contain the unnormalized logits for each class (which do not need to be positive or sum to 1, in general)", and that the computation is equivalent to a log-softmax followed by the negative log-likelihood.</p>
+<details class="deep"><summary>The same experiment in NumPy and PyTorch (going deeper)</summary><div class="body">
+<p>NumPy is a library for arrays of numbers and PyTorch a library for building and training models; both use real hardware number formats. These outputs come from running them (NumPy 2.4.6 and PyTorch 2.14.1).</p>
+<div class="codebox"><button class="copy" type="button">copy</button><pre class="hl"><code><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span><span class="o">,</span><span class="w"> </span><span class="nn">torch</span><span class="o">,</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+<span class="nb">print</span><span class="p">([</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float16</span><span class="p">(</span><span class="n">x</span><span class="p">)))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mf">11.1</span><span class="p">,</span> <span class="mi">12</span><span class="p">)])</span>     <span class="c1"># half precision</span>
+<span class="nb">print</span><span class="p">([</span><span class="nb">float</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">(</span><span class="n">x</span><span class="p">)))</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">88</span><span class="p">,</span> <span class="mi">89</span><span class="p">)])</span>               <span class="c1"># single precision</span>
+<span class="n">z</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]);</span> <span class="n">e</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="n">z</span><span class="p">)</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">e</span> <span class="o">/</span> <span class="n">e</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>                                                    <span class="c1"># naive softmax in float64</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">1000.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">]),</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>         <span class="c1"># the library's softmax is the safe one</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">softmax</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">]),</span> <span class="mi">0</span><span class="p">))</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">log_softmax</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">]),</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">cross_entropy</span><span class="p">(</span><span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([[</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">1000.0</span><span class="p">]]),</span> <span class="n">torch</span><span class="o">.</span><span class="n">tensor</span><span class="p">([</span><span class="mi">0</span><span class="p">]))))</span>
+</code></pre></div>
+<div class="outbox">[22032.0, 59872.0, inf, inf]
+[1.6516362661361307e+38, inf]
+[nan  0.]
+[1.0, 0.0]
+[-inf, 0.0]
+[-1000.0, 0.0]
+1000.0</div>
+<p>Read it from the top. In half precision, \(e^{11} = 59{,}872\) fits and \(e^{11.1}\) does not. In single precision the edge is between 88 and 89. A naive softmax of [1000, 0] gives NaN. The library's softmax is stable. But <em>composing</em> a probability with a separate logarithm gives \(-\infty\), where the fused log-softmax gives the exact \(-1000\), which is the number the cross-entropy loss returns. Fusing the two steps is the whole point of that function.</p>
+</div></details>
+<div class="callout field"><span class="label">in research vs in production</span>
+<p><strong>The setting the loss cannot see.</strong> Recall that only gaps between scores matter, so the loss is blind to adding a constant to all the scores. Nothing in training pushes that constant anywhere, which means \(\log Z\) can wander, and large scores are exactly what overflow punishes. Two techniques from published large models deal with it. <strong>PaLM</strong> (Google, 2022) added an auxiliary loss of \(10^{-4} \cdot \log^2 Z\) "to encourage the softmax normalizer log(Z) to be close to 0, which we found increases the stability of training" (the paper calls it the z-loss). <strong>Gemma 2</strong> (Google DeepMind, 2024) instead caps the scores: \(\text{logits} \leftarrow \text{soft\_cap} \cdot \tanh(\text{logits}/\text{soft\_cap})\), where tanh is a smooth S-shaped function that squeezes any number into the range from \(-1\) to 1, so scores stay between \(-\text{soft\_cap}\) and \(+\text{soft\_cap}\), with the cap set to 50.0 inside attention and 30.0 for the final layer. One method penalizes drift; the other prevents it. Both exist because of the fact you learned in Figure 3.</p>
+<p><strong>Safe softmax is the standard.</strong> Subtracting the maximum is the textbook answer (the numerics chapter of Goodfellow, Bengio and Courville uses softmax as its first example of something that "must be stabilized against underflow and overflow"), and a careful analysis of how accurately the log-sum-exp and softmax can be computed is the subject of a paper by Blanchard, Higham and Higham (2020), listed below.</p>
+</div>
+</section>
+
+<section id="confusions">
+<h2>Ways to fool yourself</h2>
+<ul>
+<li><strong>Reading a logit's size as meaningful.</strong> A score of 7.3 says nothing alone. Only gaps carry information, and the zero of the scale is arbitrary. Comparing raw logits from different models, different layers or different positions is comparing numbers measured from different zeros.</li>
+<li><strong>Reading softmax output as the chance of being right.</strong> It is the model's stated confidence, and it is only as honest as the training made it. A model can say 99% and be right 80% of the time, which is the calibration problem. Temperature scaling changes the stated number, not the accuracy.</li>
+<li><strong>Believing a low temperature is more accurate.</strong> It is more <em>decisive</em>. At \(T \to 0\) you get the model's single favourite at every step, which for the bigram model of the names is "a". Greedy is often fine and sometimes very much not.</li>
+<li><strong>Taking "temperature 0" literally.</strong> It divides by zero; software substitutes greedy decoding, with exactly the caveats of that.</li>
+<li><strong>Giving probabilities to a function that wants scores.</strong> Cross-entropy loss functions apply softmax themselves. Passing them probabilities applies it twice, and returns a plausible, wrong number with no error.</li>
+<li><strong>Computing \(\log(\text{softmax}(z))\) in two steps.</strong> The probability underflows, then the logarithm of 0 is \(-\infty\). Use the fused log-softmax, or \(z - \log Z\).</li>
+<li><strong>Comparing perplexities across temperatures.</strong> Perplexity depends on the temperature (Figure 4). Always measure at \(T = 1\), the one at which the model was trained to be scored.</li>
+<li><strong>Believing "softmax" returns a soft maximum.</strong> It returns a soft <em>argmax</em>. The soft maximum is \(\log Z\).</li>
+</ul>
+</section>
+
+<section id="ahead">
+<h2>Looking ahead</h2>
+<p>Several threads of this post are picked up later in the series. The terms in bold are explained there.</p>
+<ul>
+<li><strong>Where the scores come from.</strong> The bigram model's scores were log-counts. In a neural language model, each option's score is computed as a <em>dot product</em>, a single number measuring how well two lists of numbers (vectors) line up, between a vector the model has built for the current context and a vector belonging to that option. Vectors, dot products and the matrices that hold many of them at once get their own posts next.</li>
+<li><strong>How a model improves.</strong> Training nudges the scores to lower the loss. How hard each score is nudged is the slope of the loss with respect to that score, called its <em>gradient</em>. For softmax followed by cross-entropy, that slope turns out to be simply \(p_i - y_i\), the predicted probability minus the one-hot target: confidently wrong means a large push, nearly right means almost none. This neatness is the reason these two functions are used as a pair, and the post on derivatives derives it.</li>
+<li><strong>Attention.</strong> Inside every transformer layer, softmax decides how much each earlier position contributes to the current one, using scores from dot products. Those scores grow with the size of the vectors, which is why attention divides them by \(\sqrt{d}\) first (the point of the post on high-dimensional space), and why attention is one of the places where overflow in half precision is a live concern.</li>
+<li><strong>Choosing among experts.</strong> A <em>mixture of experts</em> model sends each token to a few of its sub-networks, and a softmax over the experts' scores decides which.</li>
+<li><strong>Sampling strategies.</strong> Temperature is one knob on how a model's output is turned into text. Others, <em>top-k</em> and <em>top-p</em>, cut off the unlikely options before sampling; the post on how a model writes an answer puts them side by side.</li>
+<li><strong>Exact zeros.</strong> Softmax never outputs a zero from finite scores. Variants such as <em>sparsemax</em> can, which is useful when you want to say "none of these".</li>
+</ul>
+</section>
+
+<section id="takeaways">
+<h2>Key takeaways</h2>
+<div class="callout insight"><span class="label">what to remember</span>
+<ul>
+<li>A model outputs <strong>scores (logits)</strong>; softmax turns them into probabilities: exponentiate each score, divide by the total \(Z\).</li>
+<li>The exponential is <strong>forced</strong> by one demand, that adding a constant to every score changes nothing. The only remaining freedom is a multiplier on the scores, the inverse temperature.</li>
+<li>Only <strong>gaps between scores</strong> matter. The gap between two scores is the log of the odds of the two options, which is the original meaning of "logit". Evidence from independent clues <strong>adds</strong> on the score line.</li>
+<li>Counting a table is softmax of the log-counts. The loss for a one-hot target is \(\log Z - z_{\text{true}}\), the shortfall of the truth below the soft maximum.</li>
+<li>"Softmax" is a soft <strong>argmax</strong>. The soft maximum is logsumexp, \(\max z \leq \log Z \leq \max z + \ln K\).</li>
+<li><strong>Temperature</strong> \(T\) divides the scores: \(T \to 0\) is greedy (for the names, the single letter "a"), \(T \to \infty\) is uniform. It dials perplexity directly, never changes the ranking, and for a counting model the held-out loss is lowest at \(T = 1\).</li>
+<li>The exponential overflows: scores above 11 in float16, 88 in float32, 709 in float64. Always subtract the largest score first, and compute losses from scores, never from probabilities. Large models additionally control \(\log Z\) (PaLM's z-loss) or cap the scores (Gemma 2's soft-capping).</li>
+</ul>
+</div>
+</section>
+
+<section id="questions" class="faq">
+<h2>Questions</h2>
+<details><summary>1. What is softmax of the scores [0, 0, 0]? What is it for [1, 2, 3], and for [11, 12, 13]?</summary><div><p>The first is [1/3, 1/3, 1/3]: equal scores give equal probabilities. For [1, 2, 3] it is about [0.090, 0.245, 0.665]. For [11, 12, 13] it is exactly the same, because adding 10 to every score multiplies every exponential by \(e^{10}\), which cancels in the division.</p></div></details>
+<details><summary>2. Why not turn scores into probabilities by squaring them and dividing by the total?</summary><div><p>Squaring loses the sign: the scores \(-3\) and \(+3\) become the same, so a very <em>low</em> score would get the same probability as a very high one and the ranking is destroyed. It also fails the shift test, since adding a constant changes the squares in a non-uniform way. The exponential is positive for any score, keeps the order, and is unaffected by a common shift.</p></div></details>
+<details><summary>3. With two options, softmax([3, 1]) gives the first option what probability? Express it with the sigmoid.</summary><div><p>\(e^3/(e^3 + e^1) = 1/(1 + e^{-2}) = \text{sigmoid}(3 - 1) = \text{sigmoid}(2) = 0.881\). The two-option softmax is the sigmoid of the gap between the scores.</p></div></details>
+<details><summary>4. A model's scores for two options are 2.0 and 0.1. How many times more likely is the first than the second?</summary><div><p>The gap is 1.9, so the odds are \(e^{1.9} = 6.69\). The difference of two scores is the log of the ratio of their probabilities, whatever the other options are doing.</p></div></details>
+<details><summary>5. A site has 1% abusive posts. A test flags 95% of abusive and 2% of normal posts. Compute the probability that a flagged post is abusive by adding scores.</summary><div><p>The starting score is \(\ln(0.01/0.99) = -4.595\). The flag adds \(\ln(0.95/0.02) = +3.861\), for a total of \(-0.734\). Converting back: \(1/(1 + e^{0.734}) = 0.324\), or 32.4%, the same as 95 true flags out of 293 from Bayes' rule.</p></div></details>
+<details><summary>6. The probabilities [0.659, 0.242, 0.099] are tempered with \(T = 0.5\). Compute the result without going back to the scores.</summary><div><p>Raise each to the power \(1/T = 2\) and renormalize: the squares are 0.434, 0.059, 0.010, which sum to 0.503, giving [0.864, 0.117, 0.019]. This matches dividing the original scores by 0.5 and applying softmax.</p></div></details>
+<details><summary>7. Why can you not set the temperature to exactly 0, and what do libraries do?</summary><div><p>The scores are divided by \(T\), so \(T = 0\) is a division by zero. The limit as \(T \to 0\) is the argmax, so libraries either refuse (Hugging Face raises an error and suggests greedy decoding) or silently switch to picking the largest score. Either way you get greedy decoding, with ties and rounding making exact repeatability not guaranteed.</p></div></details>
+<details><summary>8. Show that \(\max_i z_i \leq \log\sum_j e^{z_j} \leq \max_i z_i + \ln K\).</summary><div><p>Let \(m = \max_i z_i\). The sum \(\sum_j e^{z_j}\) contains the term \(e^m\) and all other terms are positive, so it is at least \(e^m\); take logs for the left inequality. Each of the \(K\) terms is at most \(e^m\), so the sum is at most \(K e^m\); take logs for the right one. For scores 2.0, 1.0, 0.1: \(2.0 \leq 2.417 \leq 3.099\).</p></div></details>
+<details><summary>9. Derive that the cross-entropy loss with true option \(y\) equals \(\log Z - z_y\).</summary><div><p>The loss is \(-\ln p_y\) with \(p_y = e^{z_y}/Z\). So \(-\ln p_y = -(z_y - \ln Z) = \ln Z - z_y\). It is zero only in the limit where \(z_y\) dwarfs the other scores, so that \(\ln Z \to z_y\).</p></div></details>
+<details><summary>10. Why does a score of 12 break a naive softmax in half precision but not in double precision? How does subtracting the maximum fix it?</summary><div><p>\(e^{12} = 162{,}755\) exceeds the largest float16 number, 65,504 (\(\ln 65{,}504 = 11.09\)), so it becomes infinity, and infinity divided by infinity is NaN. Float64 holds numbers up to \(1.8 \times 10^{308}\), so it only fails for scores above 709.78. After subtracting the largest score every exponent is at most 0, so every exponential is at most 1 and nothing can overflow; the probabilities are unchanged because only the gaps matter.</p></div></details>
+<details><summary>11. A model's held-out loss is lowest at \(T = 1.4\), not at \(T = 1\). What does that say, and what would you do?</summary><div><p>That the model's raw confidence is too high: flattening its distribution makes it better match how often it is right. The remedy is temperature scaling: choose the single \(T\) that minimizes the loss on a validation set, kept separate from both the training data and the final test data, and divide the scores by it at prediction time. It cannot change which option comes out on top.</p></div></details>
+<details><summary>12. Explain why \(\log Z\) can drift during training, and what a z-loss or soft-capping does about it.</summary><div><p>The loss is unchanged by adding the same number to every score, so nothing in the loss pushes that constant anywhere, and \(\log Z\) can wander to large values where exponentials overflow. A z-loss, as in PaLM, adds a small penalty (\(10^{-4}\log^2 Z\)) that pulls \(\log Z\) towards 0. Soft-capping, as in Gemma 2, passes the scores through \(\text{cap} \cdot \tanh(\text{score}/\text{cap})\) so that they can never leave the range \(-\text{cap}\) to \(+\text{cap}\).</p></div></details>
+<details><summary>13. At temperature 0 the bigram model of the names always produces "a". Why is that a failure of greedy decoding and not of the model?</summary><div><p>Each step is the most likely choice given the previous symbol: a is the most common first letter (13.8%), and the most likely thing after a is the end of the name (19.6%). But the most likely <em>sequence</em> of choices is a different thing from a typical sequence, and no single step is wrong. The model is fine: sampling at \(T = 1\) produces plausible names, and its held-out loss is lowest there.</p></div></details>
+<details><summary>14. How can you sample from \(\text{softmax}(z/T)\) without ever computing the softmax?</summary><div><p>Draw one number \(U_i\) uniformly between 0 and 1 for each option, compute the Gumbel noise \(g_i = -\ln(-\ln U_i)\), and return the option with the largest \(z_i/T + g_i\). The resulting frequencies match the softmax probabilities exactly (in the snippet above, 0.6584, 0.2421, 0.0995 against 0.659, 0.2424, 0.0986 over 200,000 draws). It never forms \(e^{z}\), so it cannot overflow.</p></div></details>
+</section>
+
+<section id="learn-more">
+<h2>Learn more</h2>
+<div class="learn">
+<a href="https://www.youtube.com/watch?v=KpKog-L9veg"><span class="kind">video</span><span class="t">Neural Networks Part 5: ArgMax and SoftMax</span><span class="who">StatQuest with Josh Starmer</span></a>
+<a href="https://www.deeplearningbook.org/contents/numerical.html"><span class="kind">book chapter</span><span class="t">Numerical Computation (overflow, underflow and the stable softmax)</span><span class="who">Goodfellow, Bengio and Courville, Deep Learning</span></a>
+<a href="https://arxiv.org/abs/1706.04599"><span class="kind">paper</span><span class="t">On Calibration of Modern Neural Networks (temperature scaling)</span><span class="who">Guo, Pleiss, Sun and Weinberger, 2017</span></a>
+<a href="https://doi.org/10.1093/imanum/draa038"><span class="kind">paper</span><span class="t">Accurately computing the log-sum-exp and softmax functions</span><span class="who">Blanchard, Higham and Higham</span></a>
+<a href="https://arxiv.org/abs/2204.02311"><span class="kind">paper</span><span class="t">PaLM: Scaling Language Modeling with Pathways (the z-loss)</span><span class="who">Chowdhery et al., 2022</span></a>
+<a href="https://arxiv.org/abs/2408.00118"><span class="kind">paper</span><span class="t">Gemma 2 (logit soft-capping)</span><span class="who">Gemma Team, 2024</span></a>
+<a href="https://en.wikipedia.org/wiki/Softmax_function"><span class="kind">reference</span><span class="t">Softmax function: properties, history and numerics</span><span class="who">Wikipedia</span></a>
+<a href="https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"><span class="kind">documentation</span><span class="t">CrossEntropyLoss (why it takes logits)</span><span class="who">PyTorch</span></a>
+</div>
+<p>Next in the series: <strong>growth rates, logarithms and power laws</strong>, the vocabulary of "how fast does this get big", which explains why attention gets expensive and why scaling plots are drawn on strange-looking axes.</p>
+</section>
+
+<section id="references" class="refs">
+<h2>References</h2>
+<ol>
+<li>J. S. Bridle. Probabilistic interpretation of feedforward classification network outputs, with relationships to statistical pattern recognition. In <em>Neurocomputing: Algorithms, Architectures and Applications</em>, Springer, 1990, pp. 227-236. <a href="https://doi.org/10.1007/978-3-642-76153-9_28">doi:10.1007/978-3-642-76153-9_28</a>. (Quotations are as given in the Wikipedia article on the <a href="https://en.wikipedia.org/wiki/Softmax_function">softmax function</a>, which also gives the history of the term and the Boltzmann (1868), Gibbs (1902) and Luce attributions.)</li>
+<li>J. Berkson. Application of the logistic function to bio-assay. <em>Journal of the American Statistical Association</em> 39(227), 357-365, 1944. <a href="https://doi.org/10.2307/2280041">doi:10.2307/2280041</a>. (The origin of the word logit, as described on the Wikipedia page for the <a href="https://en.wikipedia.org/wiki/Logit">logit</a>.)</li>
+<li>I. Goodfellow, Y. Bengio, A. Courville. <a href="https://www.deeplearningbook.org/">Deep Learning</a>. MIT Press, 2016. Section 6.2.2.3 (on the name "softmax") and chapter 4 (numerical computation).</li>
+<li>C. Guo, G. Pleiss, Y. Sun, K. Q. Weinberger. <a href="https://arxiv.org/abs/1706.04599">On Calibration of Modern Neural Networks</a>. 2017.</li>
+<li>A. Chowdhery et al. <a href="https://arxiv.org/abs/2204.02311">PaLM: Scaling Language Modeling with Pathways</a>. 2022. (Training details: the auxiliary loss on \(\log Z\).)</li>
+<li>Gemma Team. <a href="https://arxiv.org/abs/2408.00118">Gemma 2: Improving Open Language Models at a Practical Size</a>. 2024. (Architecture: logit soft-capping, with caps of 50.0 and 30.0.)</li>
+<li>P. Blanchard, D. J. Higham, N. J. Higham. Accurately computing the log-sum-exp and softmax functions. <em>IMA Journal of Numerical Analysis</em>, 2020. <a href="https://doi.org/10.1093/imanum/draa038">doi:10.1093/imanum/draa038</a>.</li>
+<li>PyTorch documentation. <a href="https://docs.pytorch.org/docs/2.15/generated/torch.nn.CrossEntropyLoss.html"><code>torch.nn.CrossEntropyLoss</code></a>. Outputs shown in this post come from running PyTorch 2.14.1, NumPy 2.4.6 and Hugging Face Transformers 5.23.0.</li>
+<li>A. Karpathy. <a href="https://github.com/karpathy/makemore">makemore</a>: the names dataset (MIT licence). Kannada text from FLORES-200 via the Belebele benchmark (CC BY-SA 4.0).</li>
+</ol>
+</section>
+
+<nav class="series-nav" aria-label="Series"><a class="prev" href="/blog/likelihood/"><span>← Previous</span>Basics: Likelihood and Loss Functions</a><a class="next" href="/blog/growth/"><span>Next →</span>Basics: Growth Rates, Logarithms and Power Laws</a></nav>
+</article>
+</div>
+</main>
+<footer class="footer"><div class="wrap">
+<span>© 2026 Somshekar M · Static site, no trackers.</span>
+<span class="links"><a href="https://github.com/somshekar632000">GitHub</a><a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a><a href="https://medium.com/@somshekarm241">Medium</a><a href="/feed.xml">RSS</a></span>
+</div></footer>
+</body></html>
