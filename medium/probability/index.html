@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Probability for Language Models: From Coin Flips to the Chain Rule</title>
+<meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://somshekar632000.github.io/blog/probability/">
+<meta name="description" content="Distributions, conditioning, Bayes&#x27; rule, the chain rule and expected value, built from coin flips up to how a language model scores a sentence.">
+<meta property="article:published_time" content="2026-11-22T00:00:00+05:30"><meta name="author" content="Somshekar M">
+<meta name="medium:tags" content="Machine Learning, Probability, Language Models, NLP, Data Science">
+<style>body{font:18px/1.6 Georgia,serif;max-width:700px;margin:40px auto;padding:0 18px;color:#242424}img{max-width:100%}figure{margin:26px 0;text-align:center}figcaption{font:14px/1.45 sans-serif;color:#666;margin-top:6px}pre{background:#f5f5f5;padding:12px;overflow:auto;font-size:14px}blockquote{border-left:3px solid #242424;margin-left:0;padding-left:18px}</style></head>
+<body><article>
+<h1>Probability for Language Models: From Coin Flips to the Chain Rule</h1>
+<h2>Distributions, conditioning, Bayes&#x27; rule, the chain rule and expected value, built from coin flips up to how a language model scores a sentence.</h2>
+<p><em>Originally published on Rank Zero on <time datetime="2026-11-22">November 22, 2026</time>. This is a condensed edition of one post in the Rank Zero series. Every figure in the original is interactive, and the full derivations, tables and exercises are there: <a href="https://somshekar632000.github.io/blog/probability/">read the full post</a>. Where the text says "the last post" or "the first post", it means the earlier posts of the series, which are listed on <a href="https://somshekar632000.github.io/blog/">the Rank Zero blog</a>.</em></p>
+<p>Every time a chatbot writes a word, it does something you could do with a pencil. It looks at a list of probabilities, one for every word it knows, and picks one. Then it does it again. A long answer is a few thousand of these picks in a row, and everything impressive about the model lives in how good those probabilities are. This post is about the pencil part: what the probabilities mean, how to combine them, and the handful of ideas from probability that you will use in every post that follows.</p>
+
+<blockquote><p><strong>The whole post in one paragraph</strong></p>
+<p>A probability is a number between 0 and 1 that says how often something happens in the long run, or how strongly you should expect it. A probability distribution spreads a total of exactly 1 over all the things that could happen. Conditioning means looking only at the cases where something you know is true, and rescaling. Chaining conditional probabilities together gives the probability of a whole sequence, and that is all a language model computes: one conditional distribution over the next token, again and again.</p></blockquote>
+<h2>Distributions: a stick of length 1</h2>
+<p>A coin has two outcomes. The next letter of a name has 27: the 26 letters and the end of the name. To handle many outcomes we need two words, and one picture. If you remember a single image from this post, make it the stick in Figure 2.</p>
+<p>A <strong>random variable</strong> is a quantity whose value is uncertain until you look, such as "the letter that comes after q". A <strong>probability distribution</strong> lists every value the random variable can take, with its probability, and those probabilities add up to 1. Here is the one for the letter after q, from 32,033 English names (the dataset Andrej Karpathy uses in his makemore lectures):</p>
+<figure><img src="img/fig-pb-stick-5.png" alt="Figure 2, step 5 of 5"><figcaption>Figure 2, step 5 of 5: Drop 1,000 darts. The share landing in each piece approaches the piece's length. This is exactly how a language model picks its next token: one random number, one stick.</figcaption></figure>
+<p>The picture of a stick is worth keeping, because it makes two things obvious. First, why probabilities must add up to 1: the pieces have to fill the stick exactly, no gaps and no overlaps. Second, how to <strong>sample</strong>, that is, draw one outcome at random so that each outcome comes up with its own probability. Pick a uniformly random point on the stick and report whose piece it is in. A piece that is 75.7% of the stick is hit 75.7% of the time.</p>
+<p>In code, the stick is a running total:</p>
+<pre>import random
+from collections import Counter
+probs = {"u": 0.757, "end": 0.103, "i": 0.048, "a": 0.048, "other": 0.044}
+def sample(probs, r):
+    u = r.random()                          # one dart on the stick [0, 1)
+    edge = 0.0
+    for outcome, p in probs.items():
+        edge += p                           # the right end of this outcome's piece
+        if u &lt; edge:
+            return outcome
+    return outcome                          # guard against rounding at the very end
+r = random.Random(0)
+draws = Counter(sample(probs, r) for _ in range(100_000))
+print({k: round(v / 100_000, 3) for k, v in draws.items()})</pre>
+<pre>{'end': 0.103, 'u': 0.756, 'a': 0.049, 'other': 0.044, 'i': 0.049}</pre>
+<p>A language model does exactly this every time it writes a word, or a piece of a word. Its stick has one piece for every piece of text it knows (about 50,000 pieces for GPT-2, about 128,000 for Llama 3), and the lengths of the pieces come from the model.</p>
+<p>The random numbers come from a <strong>pseudo-random number generator</strong>, which, despite the name, is completely deterministic. Think of it as a very long, fixed list of numbers that only looks random; the <strong>seed</strong> says where in the list to start reading. The same seed gives the same sequence of darts, which is why setting a seed makes a sampled answer repeatable, and why "random" bugs that disappear when you change the seed were never really random.</p>
+<h2>Bayes' rule, with 10,000 posts</h2>
+<p>Here is a question that people with statistics training still get wrong. A content filter checks social-media posts for abuse. It catches 95% of abusive posts, and wrongly flags only 2% of normal ones. It flags a post. How likely is it that the post really is abusive? Pick a number before you look at the figure.</p>
+<figure><img src="img/fig-pb-bayes-6.png" alt="Figure 4, step 6 of 6"><figcaption>Figure 4, step 6 of 6: Test the same filter on a balanced set, half abusive and half normal, as many papers do. Now <b>97.9%</b> of its flags are right. Same filter, same error rates: only the <b>base rate</b> changed.</figcaption></figure>
+<p>The answer is 32.4%. If you guessed something near 95%, you are in excellent company, and off by a factor of three. Counting makes it obvious: of 10,000 posts, 100 are abusive and 95 of those are flagged; 9,900 are normal and 198 of those are flagged. The flagged pile has 293 posts and only 95 are abusive. The two percentages in the question describe the filter's behaviour <em>given</em> the truth; the question asks about the truth <em>given</em> the filter's behaviour. Those are the two directions of a condition from the previous section.</p>
+<p><strong>Bayes' rule</strong> is that counting, written in probabilities. Start from the definition of a conditional probability in both directions: P(A, B) = P(A | B) P(B) = P(B | A) P(A). Divide by P(B):</p>
+<figure><img src="img/eq-2.png" alt="P(A \mid B) = \frac{P(B \mid A)\, P(A)}{P(B)}"></figure>
+<p>Each term has a name. P(A) is the <strong>prior</strong>, what you believed before the evidence (1% of posts are abusive). P(B | A) is the <strong>likelihood</strong>, how probable the evidence is if A is true (95% of abusive posts are flagged). P(B) is the total probability of the evidence, adding up all the ways it can happen: 0.95 × 0.01 + 0.02 × 0.99 = 0.0293. And P(A | B) is the <strong>posterior</strong>, what you should believe after the evidence: 0.0095 / 0.0293 = 0.324.</p>
+<p>The trap has a name too: <strong>base-rate neglect</strong>, ignoring the prior. The filter in this example is not bad. It lives in a world where abuse is rare, and rare things are easily outnumbered by small mistakes made on common things. When what you are looking for is rare, even a 2% false-alarm rate produces twice as many false alarms as true ones.</p>
+<blockquote><p><strong>In research vs in production</strong></p>
+<p><strong>Balanced test sets.</strong> Classifiers are often evaluated on test sets with roughly equal numbers of positive and negative examples. On such a set this filter's flags are right 97.9% of the time (step 6 of the figure). Deployed where 1% of posts are abusive, the same filter, with the same error rates, is right 32.4% of the time. Precision measured on a balanced benchmark does not carry over to deployment; it has to be recomputed at the real base rate. This is why production teams ask what the base rate is before they ask how accurate a model is.</p>
+<p><strong>Model probabilities as confidence.</strong> Services that run language models can report the probability the model gave to each word of its answer, and OpenAI's cookbook recommends using these to set "classification or confidence thresholds". That only works if the probabilities are <strong>calibrated</strong>: among answers given 80% confidence, about 80% should be right. Guo et al. (2017) found that modern deep classifiers are often poorly calibrated, overconfident. For language models the picture is mixed: Kadavath et al. (2022) found large pretrained models well calibrated on multiple-choice questions in the right format, and the GPT-4 technical report notes that the model as first built from text "is highly calibrated", but that after the later stage of tuning it to follow instructions (post-training), "the calibration is reduced". Check calibration on your own data before you trust a model's confidence.</p></blockquote>
+<h2>The chain rule: the probability of a whole name</h2>
+<p>Now the most important idea in this post for language models. What is the probability of a whole name, or a whole sentence? No table lists every possible sentence. But the definition of conditional probability, rearranged as P(A, B) = P(A) P(B | A), can be applied again and again:</p>
+<figure><img src="img/eq-3.png" alt="P(x_1, x_2, \ldots, x_T) = P(x_1)\; P(x_2 \mid x_1)\; P(x_3 \mid x_1, x_2) \cdots P(x_T \mid x_1, \ldots, x_{T-1}) = \prod_{t=1}^{T} P(x_t \mid x_{&amp;lt;t})"></figure>
+<p>xₜ is the symbol at position t, x_&lt;t means all the symbols before it, and Π means "multiply together", as Σ means "add together".</p>
+<p>This is the <strong>chain rule of probability</strong>, and it is exact: no assumption has been made. It turns one impossible question (how likely is this whole sentence?) into a sequence of manageable ones (how likely is each next symbol, given what came before?).</p>
+<figure><img src="img/fig-pb-chain-6.png" alt="Figure 5, step 6 of 6"><figcaption>Figure 5, step 6 of 6: With one letter of context, the real name is <b>108×</b> more probable than the anagram; with two letters, <b>280×</b>. More context, better judgement. Every language model is a way to answer these next-symbol questions with as much context as possible.</figcaption></figure>
+<p>The figure tells the whole story of language modelling in six steps:</p>
+<ol>
+<li><strong>Exact, but brittle.</strong> Counting each factor from the full history recovers exactly how often a name appears: for emma, 2 of 32,033 names. But any name with a history never seen before gets probability 0. somshekar fails at its fourth letter. Seven names in the list start with "som" (Soma twice, Somi, Som, Somaya, Sommer and Somtochukwu), and not one of them continues with an s. As the person whose name this is, I can report that being told by a model that you have probability zero is a humbling experience. It is also a fair one: counting can only score what it has already seen.</li>
+<li><strong>The Markov assumption.</strong> Answer each question using only the last few symbols: P(xₜ | x_&lt;t) ≈ P(xₜ | xₜ₋₁). This is an approximation, and it generalizes: somshekar now gets a small, non-zero probability. A model that predicts each letter from only the one before it is called a <strong>bigram model</strong>: it is nothing more than the bigram counts turned into probabilities, a table that says, for each letter, how likely every other letter is to come next. It is the running example of this series.</li>
+<li><strong>Independence is too strong.</strong> With no context at all (a <strong>unigram model</strong>), every ordering of the same letters gets the same probability. The anagram kshoaesmr is, as far as this model is concerned, exactly as good a name as somshekar. Ask any parent whether that is true.</li>
+<li><strong>More context, better judgement.</strong> With one letter of context the real name is 108 times more probable than its anagram; with two letters (a trigram model), 280 times.</li>
+</ol>
+<p>A <strong>language model</strong> is any method for estimating the factors P(xₜ | x_&lt;t). Count tables (n-gram models) estimate them by counting short contexts; neural networks estimate them from the whole context, by learning which features of the history matter. A model that produces one factor at a time, each conditioned on everything before, is called <strong>autoregressive</strong>; GPT, Llama and Gemma all are.</p>
+<p>Notice the numbers in Figure 5: around 10⁻¹³ for a ten-letter name. The probability of a sequence shrinks with every factor, so long texts have astronomically small probabilities, and multiplying them underflows a computer's arithmetic. That is why models work with sums of logarithms instead, and compare texts <em>per symbol</em> rather than as wholes. Predicting the Next Character (coming soon) takes this up.</p>
+<h2>Expected value, variance and standard deviation</h2>
+<p>A distribution has many numbers in it. Often we want one or two that summarize it. The figure uses a random variable everyone understands: the length of a name.</p>
+
+<p>The <strong>expected value</strong> (or mean) of a random variable X is the average of its values, each weighted by its probability:</p>
+<figure><img src="img/eq-4.png" alt="\mathbb{E}[X] = \sum_x x\, P(X = x)"></figure>
+<p>For name lengths it is 6.12 letters. It is the value the average of many draws settles to, which is the law of large numbers from Figure 1 (on the blog) again. It need not be a value that ever occurs: no name has 6.12 letters, just as no die has ever shown 3.5.</p>
+<p>The <strong>variance</strong> measures spread: the expected squared distance from the mean, Var[X] = 𝔼[(X - 𝔼[X])²]. Its square root, the <strong>standard deviation</strong>, is in the same units as X. Real names have a standard deviation of 1.44 letters; most names are within about 1.5 letters of 6.</p>
+<p>Figure 7 (on the blog) makes a point that matters for every model: <strong>matching the average is easy; matching the distribution is not</strong>. A model that stops after each letter with a fixed probability of 1 in 7.12 has exactly the right expected length, but it thinks the single most likely name is the empty one, which would make for very short introductions, and its standard deviation is about 6.6 letters. The bigram model, whose chance of stopping depends on the last letter, also gets the average right (6.10) but still produces 27% of names with two letters or fewer, against 0.2% in the real data. It has no way to count how many letters it has written.</p>
+<p>Expected values are everywhere in machine learning. How well a model fits data is measured by an average over many examples, which is an expected value estimated from a sample. Later posts call that average the <strong>loss</strong>, and the same 1/√n law as the coin's applies to it: an average over four times as many examples is half as noisy.</p>
+<h2>Key takeaways</h2>
+<blockquote><p><strong>What to remember</strong></p>
+<ul>
+<li>A probability is between 0 and 1; the probabilities of all outcomes add to 1. Estimates from n samples are off by about 1/√n.</li>
+<li>A distribution is a stick of length 1 cut into pieces; sampling is dropping one uniformly random dart on it.</li>
+<li>Joint = area of a piece, marginal = width of a column, conditional = height within the column. Conditioning means discarding the cases where the condition is false and rescaling.</li>
+<li>P(A | B) ≠ P(B | A). Bayes' rule converts one into the other, and the base rate matters enormously.</li>
+<li>The chain rule writes the probability of any sequence exactly as a product of next-symbol conditionals. Language models are methods for estimating those conditionals; the Markov assumption is the simplest approximation.</li>
+<li>Expected value is the probability-weighted average; variance and standard deviation measure spread. A model can match the average and still get the distribution badly wrong.</li>
+<li>Relative frequencies are maximum likelihood estimates; they give unseen events probability 0, which smoothing fixes.</li>
+</ul></blockquote>
+<hr>
+<p><strong>Read the full post, with the interactive figures, derivations and questions with answers:</strong> <a href="https://somshekar632000.github.io/blog/probability/">Basics: Probability</a></p>
+<p>This is one post from <strong>Rank Zero</strong>, a series that builds language models up from the fundamentals, one concept at a time. <a href="https://somshekar632000.github.io/blog/">Read the whole series</a>.</p>
+<p><strong>Somshekar M, Generative AI Engineer at BharatGen</strong><br>
+<a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a> · <a href="https://github.com/somshekar632000">GitHub</a> · <a href="https://somshekar632000.github.io/blog/">Rank Zero blog</a></p>
+</article></body></html>

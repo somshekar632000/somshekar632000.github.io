@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Logits, Softmax and Temperature: What the One-Line Formula Hides</title>
+<meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://somshekar632000.github.io/blog/softmax/">
+<meta name="description" content="Why softmax is an exponential, what a logit really is, and what temperature does to a model&#x27;s output.">
+<meta property="article:published_time" content="2026-12-04T00:00:00+05:30"><meta name="author" content="Somshekar M">
+<meta name="medium:tags" content="Machine Learning, Softmax, Language Models, Deep Learning, Data Science">
+<style>body{font:18px/1.6 Georgia,serif;max-width:700px;margin:40px auto;padding:0 18px;color:#242424}img{max-width:100%}figure{margin:26px 0;text-align:center}figcaption{font:14px/1.45 sans-serif;color:#666;margin-top:6px}pre{background:#f5f5f5;padding:12px;overflow:auto;font-size:14px}blockquote{border-left:3px solid #242424;margin-left:0;padding-left:18px}</style></head>
+<body><article>
+<h1>Logits, Softmax and Temperature: What the One-Line Formula Hides</h1>
+<h2>Why softmax is an exponential, what a logit really is, and what temperature does to a model&#x27;s output.</h2>
+<p><em>Originally published on Rank Zero on <time datetime="2026-12-04">December 4, 2026</time>. This is a condensed edition of one post in the Rank Zero series. Every figure in the original is interactive, and the full derivations, tables and exercises are there: <a href="https://somshekar632000.github.io/blog/softmax/">read the full post</a>. Where the text says "the last post" or "the first post", it means the earlier posts of the series, which are listed on <a href="https://somshekar632000.github.io/blog/">the Rank Zero blog</a>.</em></p>
+<p>Picture the instant after a model has read "q" and must say what comes next. What it holds is not a set of probabilities. It is a list of ordinary numbers, one per possible next letter, which can be positive or negative and of any size: 5.33 for u, 3.33 for the end of the name, 2.56 for a, and so on. We call these numbers <strong>scores</strong>, or, in the jargon you will meet everywhere, <strong>logits</strong>. Everything the previous four posts did, scoring a model by surprise, perplexity and likelihood, needs probabilities. Turning scores into probabilities is a single function, called <strong>softmax</strong>, and it sits at the end of nearly every classifier and language model ever built. It also appears inside attention, which comes later in the series.</p>
+<p>Books give it in one line: pᵢ = e^(zᵢ) / Σⱼ e^(zⱼ). Then they move on. The line hides a surprising number of questions that a careful reader should be bothered by. Why an exponential and not a square? Why does adding 100 to every score change nothing? Why is a function called "softmax" not a soft maximum? What is a "logit" actually the logarithm of? What does temperature do, and why can you not set it to zero? Why does a score of 12 break arithmetic that the model uses all day? Those are the questions this post is about.</p>
+<p>The running example is the same one as before: the <strong>bigram model</strong> of the names. A bigram is a pair of neighbouring symbols, and a bigram model predicts each letter from only the one before it (it was defined in the first post, together with the unigram and the trigram). Its whole knowledge is a table of counts, such as "after q, the letter u followed 206 times out of 272". We will see that this table is already a table of scores in disguise.</p>
+
+<blockquote><p><strong>The whole post in one paragraph</strong></p>
+<p>A model's raw output is a list of scores, called logits. Softmax turns them into probabilities by exponentiating each score and dividing by the total. The exponential is not a choice among equals: it is the only function for which adding a constant to every score changes nothing, which is why only the gaps between scores matter, and the gap between two scores is the logarithm of the odds between those two options (that is why they are called logits). Evidence therefore adds up on the score line. The cross-entropy loss is the gap between the true option's score and log Z, the log of the total, a smooth maximum of all the scores. Dividing the scores by a temperature sharpens or flattens the distribution: at temperature 0 the model always says its favourite, which for the names is the single letter "a". Large scores overflow the arithmetic of real hardware, and the cure is to subtract the largest score before exponentiating, which is why library loss functions want scores, never probabilities.</p></blockquote>
+<h2>Softmax, taken apart</h2>
+<p>Now the formula in full. Given scores z₁, …, z_K for K options:</p>
+<figure><img src="img/eq-3.png" alt="p_i = \frac{e^{z_i}}{Z}, \qquad Z = \sum_{j=1}^{K} e^{z_j}"></figure>
+<p>zᵢ is the score of option i, pᵢ its probability, and Z the total of all the exponentials, the <strong>normalizer</strong>. Its logarithm, log Z, will matter a great deal. Two steps: exponentiate every score, then divide by the total. Nothing else.</p>
+<figure><img src="img/fig-sm-anatomy-7.png" alt="Figure 3, step 7 of 7"><figcaption>Figure 3, step 7 of 7: The cost of a prediction, the loss from the previous post, can now be read straight off the scores. If the true next letter is u, the loss is -ln pᵤ = log Z - zᵤ: the gap between the true letter's score and log Z, the logarithm of the total of the exponentials. log Z is a smooth <b>maximum</b> of the scores, slightly above the largest one. The loss is the distance by which the truth falls short of it.</figcaption></figure>
+<p>Four things are worth taking from the figure.</p>
+<ul>
+<li><strong>Counting is softmax in disguise.</strong> If you take the logarithm of each count and apply softmax, the exponential undoes the logarithm and the division by the total turns counts into fractions. So the counted table of the likelihood post, built by counting, is exactly the softmax of the log-counts, to the last decimal place (the largest difference in this example, over a table of 27 outcomes, is below 10⁻¹⁵). The scores of the bigram model are ln(count). A neural network gets its scores in a different way, but the step after that is the same.</li>
+<li><strong>Only the gaps matter.</strong> The same probabilities come out whether the scores are ln(count), or ln(count) + 3, or ln(count) - 5. Scores have no zero of their own. That sounds like a technicality; it has a consequence in section 6. A model's scores come with one setting that the loss never sees, and nothing stops it from drifting.</li>
+<li><strong>Softmax never produces a hard 0 or a hard 1 from finite scores.</strong> The exponential of any finite number is positive, so every option keeps some probability, however small. In the bigram example a letter that never followed q has a count of 0, a score of -∞, and exactly zero probability, which is the infinite-loss problem of the first posts. A model whose scores are ordinary finite numbers cannot make that mistake by construction.</li>
+<li><strong>The loss is a gap.</strong> For a one-hot target, the loss from the previous post is -ln pₜᵣᵤₑ. Substitute pᵢ = e^(zᵢ)/Z:</li>
+</ul>
+<figure><img src="img/eq-4.png" alt="\text{loss} \;=\; -\ln \frac{e^{z_{\text{true}}}}{Z} \;=\; \log Z \;-\; z_{\text{true}}"></figure>
+<p>The last step of the figure draws it. log Z sits just above the largest score; the loss is the distance by which the true option's score falls short of it. You can lower the loss by raising the true score, or by lowering the others (which lowers log Z), and since only gaps matter these are two views of one thing.</p>
+<pre>import math
+def logsumexp(z):                                   # log Z, computed safely (more on this in section 6)
+    m = max(z)
+    return m + math.log(sum(math.exp(x - m) for x in z))
+def softmax(z):
+    lz = logsumexp(z)
+    return [math.exp(x - lz) for x in z]
+z = [2.0, 1.0, 0.1]
+print([round(p, 4) for p in softmax(z)])
+print([round(p, 4) for p in softmax([x + 100 for x in z])])   # add 100 to every score: nothing changes
+y = 1                                                          # suppose option number 1 is the true one
+print(-math.log(softmax(z)[y]), logsumexp(z) - z[y])           # the loss, two ways</pre>
+<pre>[0.659, 0.2424, 0.0986]
+[0.659, 0.2424, 0.0986]
+1.4170300162778338 1.4170300162778338</pre>
+<h3>Softmax is not a soft maximum</h3>
+<p>The name is a trap. A <em>maximum</em> returns a number, the largest score. Softmax returns a whole distribution, whose peak is at the option with the largest score. It is a smooth version of the <strong>argmax</strong>, the function that returns <em>which</em> option is largest (as a distribution with 1 on that option and 0 elsewhere). The function that really is a smooth maximum is the logarithm of the normalizer, log Z, called <strong>logsumexp</strong>. It is always sandwiched between the largest score and the largest score plus ln K:</p>
+<figure><img src="img/eq-5.png" alt="\max_i z_i \;\leq\; \log \sum_{j=1}^{K} e^{z_j} \;\leq\; \max_i z_i + \ln K"></figure>
+<p>For the scores 2.0, 1.0 and 0.1: 2.0 ≤ 2.417 ≤ 3.099. The first inequality holds because the sum contains eᵐᵃˣ itself plus positive terms; the second because each of the K terms is at most eᵐᵃˣ. If one score towers over the rest, logsumexp is very close to the maximum, which is why the loss gap above is small when the model is right and about as large as the true score's shortfall when it is wrong. (The textbook by Goodfellow, Bengio and Courville agrees: it "would perhaps be better to call the softmax function 'softargmax', but the current name is an entrenched convention".)</p>
+<blockquote><p><strong>In research vs in production</strong></p>
+<p><strong>Where the name came from.</strong> In machine learning the term is credited to John Bridle, in two 1989 conference papers. He wanted a network's outputs to be probabilities, and proposed a "normalised exponential" that "preserves the rank order of its input values, and is a differentiable generalisation of the 'winner-take-all' operation of picking the maximum value. For this reason we like to refer to it as softmax." So the intent was always the argmax. The same exponential had existed for a century in physics, and as Luce's choice rule in decision theory; what the machine learning papers added was to put it at the end of a trainable network and to score it with the log loss of the previous post.</p></blockquote>
+<h2>Temperature</h2>
+<p>The one free constant the earlier box found, the inverse temperature, is easy to use. Divide every score by a number T, the <strong>temperature</strong>, before the softmax:</p>
+<figure><img src="img/eq-6.png" alt="p_i(T) = \frac{e^{z_i / T}}{\sum_j e^{z_j / T}}"></figure>
+<p>T = 1 is the ordinary softmax. This borrows the physicist's meaning: the Boltzmann distribution above, in which a hot system spreads over many states and a cold one settles into the lowest.</p>
+<p>A small temperature magnifies the gaps between scores, so the largest takes almost everything. A large temperature shrinks the gaps, so everything gets about the same share. In the limits, T → 0 gives the argmax and T → ∞ gives the uniform distribution over every option whose score is not -∞. Temperature never changes the <em>ranking</em>, only how decisively the ranking is expressed. Figure 4 runs the bigram model of the names as a name generator, at a temperature you control.</p>
+<figure><img src="img/fig-sm-temp-6.png" alt="Figure 4, step 6 of 6"><figcaption>Figure 4, step 6 of 6: And which T scores best on names the model has never seen? The curve at the bottom gives the held-out loss of the same model at each temperature. The minimum is at T = 1.00 exactly. A model fitted by counting is already calibrated: neither too sure nor too vague.</figcaption></figure>
+<p>Four observations from the figure, which are easier to remember than any formula.</p>
+<ul>
+<li><strong>Temperature is a dial on perplexity.</strong> At T = 1 the distribution over the first letter is as hard to guess as a fair die with 19.0 sides (perplexity, from the third post). At T = 0.5 it is 11.2 sides, at T = 2 23.5, and at T = 10 25.9, nearly the 26 sides of a die with a face for every letter that can start a name. Temperature controls the effective number of choices directly.</li>
+<li><strong>Temperature 0 is the joke from the first post.</strong> At T = 0.02 the first letter is a with a probability that rounds to 1, and after a the end of the name wins with probability 0.99995. All fourteen names are the single letter "a": the favourite name of the model, produced every time. For the Kannada words, the greedy path gives "ಸ್", a consonant carrying the mark that removes its vowel, which is not a word. Always taking the single most likely choice gives output that is typical of nothing.</li>
+<li><strong>High temperature is a random keyboard.</strong> At T = 10, every letter that ever followed the last one is nearly equally likely, and names run on until the program cuts them off (shown with an ellipsis). Note one thing: the end-of-name symbol still cannot appear after the first letter, since a count of 0 is a score of -∞, and no temperature turns -∞ into anything else.</li>
+<li><strong>The best temperature is 1.00, for a model fitted by counting.</strong> On the 10% of names held out of the counting, the loss is lowest at exactly T = 1, 3.544 bits per symbol, and rises on both sides. The same is true for the Kannada words (3.706 bits). A model fitted to the data by counting is calibrated, in the sense that its confidence matches how often it is right. Neural networks are not guaranteed to be.</li>
+</ul>
+<p>Two practical points. First, you can temper a distribution you already hold as probabilities, without going back to the scores: raise each probability to the power 1/T and renormalize. For T = 0.5, square them and divide by the total. Second, you can <em>sample</em> from softmax(z/T) without ever computing it. The trick from the first post, the Gumbel-max trick, is exactly this: add independent Gumbel noise gᵢ = -ln(-ln Uᵢ) to each tempered score and take the argmax.</p>
+<pre>import math, random
+z = [2.0, 1.0, 0.1]
+for T in (0.1, 0.5, 1, 2, 10):
+    print(T, [round(p, 3) for p in softmax([x / T for x in z])])      # softmax from the previous snippet
+random.seed(0)
+counts = [0, 0, 0]
+for _ in range(200000):
+    g = [-math.log(-math.log(random.random())) for _ in z]            # one Gumbel number per option
+    counts[max(range(3), key=lambda i: z[i] + g[i])] += 1             # add to the scores, take the argmax
+print([round(c / 200000, 4) for c in counts], [round(p, 4) for p in softmax(z)])</pre>
+<pre>0.1 [1.0, 0.0, 0.0]
+0.5 [0.864, 0.117, 0.019]
+1 [0.659, 0.242, 0.099]
+2 [0.502, 0.304, 0.194]
+10 [0.366, 0.331, 0.303]
+[0.6584, 0.2421, 0.0995] [0.659, 0.2424, 0.0986]</pre>
+<blockquote><p><strong>In research vs in production</strong></p>
+<p><strong>"Temperature 0" in practice.</strong> The formula divides by T, so T = 0 is a division by zero. Software handles it in one of two ways. Hugging Face's text-generation library refuses, with an error that says "<code>temperature</code> (=0.0) has to be a strictly positive float, otherwise your next token scores will be invalid. If you're looking for greedy decoding strategies, set <code>do_sample=False</code>" (observed by running version 5.23.0). Some hosted APIs accept a temperature of 0 and quietly switch to taking the highest score. Either way, "temperature 0" means "always pick the argmax", with all the consequences you saw above, and with ties and floating point rounding it is not even guaranteed to be perfectly repeatable.</p>
+<p><strong>Temperature as a repair tool.</strong> The loss curve in Figure 4 has its bottom at T = 1 because a counting model is already calibrated. A neural network trained by minimizing the log loss does not always end up that way, and the fix proposed by Guo and colleagues (2017) is to fit a single temperature on held-out data and divide the scores by it. In their words, "on most datasets, temperature scaling &#8211; a single-parameter variant of Platt Scaling &#8211; is surprisingly effective at calibrating predictions." It cannot change which option is ranked first, only how confident the model sounds.</p></blockquote>
+<h2>Key takeaways</h2>
+<blockquote><p><strong>What to remember</strong></p>
+<ul>
+<li>A model outputs <strong>scores (logits)</strong>; softmax turns them into probabilities: exponentiate each score, divide by the total Z.</li>
+<li>The exponential is <strong>forced</strong> by one demand, that adding a constant to every score changes nothing. The only remaining freedom is a multiplier on the scores, the inverse temperature.</li>
+<li>Only <strong>gaps between scores</strong> matter. The gap between two scores is the log of the odds of the two options, which is the original meaning of "logit". Evidence from independent clues <strong>adds</strong> on the score line.</li>
+<li>Counting a table is softmax of the log-counts. The loss for a one-hot target is log Z - zₜᵣᵤₑ, the shortfall of the truth below the soft maximum.</li>
+<li>"Softmax" is a soft <strong>argmax</strong>. The soft maximum is logsumexp, max z ≤ log Z ≤ max z + ln K.</li>
+<li><strong>Temperature</strong> T divides the scores: T → 0 is greedy (for the names, the single letter "a"), T → ∞ is uniform. It dials perplexity directly, never changes the ranking, and for a counting model the held-out loss is lowest at T = 1.</li>
+<li>The exponential overflows: scores above 11 in float16, 88 in float32, 709 in float64. Always subtract the largest score first, and compute losses from scores, never from probabilities. Large models additionally control log Z (PaLM's z-loss) or cap the scores (Gemma 2's soft-capping).</li>
+</ul></blockquote>
+<hr>
+<p><strong>Read the full post, with the interactive figures, derivations and questions with answers:</strong> <a href="https://somshekar632000.github.io/blog/softmax/">Basics: Logits, Softmax and Temperature</a></p>
+<p>This is one post from <strong>Rank Zero</strong>, a series that builds language models up from the fundamentals, one concept at a time. <a href="https://somshekar632000.github.io/blog/">Read the whole series</a>.</p>
+<p><strong>Somshekar M, Generative AI Engineer at BharatGen</strong><br>
+<a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a> · <a href="https://github.com/somshekar632000">GitHub</a> · <a href="https://somshekar632000.github.io/blog/">Rank Zero blog</a></p>
+</article></body></html>

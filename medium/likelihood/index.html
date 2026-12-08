@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Likelihood and Loss Functions: Why Language Models Minimize Cross-Entropy</title>
+<meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://somshekar632000.github.io/blog/likelihood/">
+<meta name="description" content="From a single coin to the cross-entropy loss: why models choose their numbers by maximum likelihood.">
+<meta property="article:published_time" content="2026-11-26T00:00:00+05:30"><meta name="author" content="Somshekar M">
+<meta name="medium:tags" content="Machine Learning, Maximum Likelihood, Loss Function, Language Models, Data Science">
+<style>body{font:18px/1.6 Georgia,serif;max-width:700px;margin:40px auto;padding:0 18px;color:#242424}img{max-width:100%}figure{margin:26px 0;text-align:center}figcaption{font:14px/1.45 sans-serif;color:#666;margin-top:6px}pre{background:#f5f5f5;padding:12px;overflow:auto;font-size:14px}blockquote{border-left:3px solid #242424;margin-left:0;padding-left:18px}</style></head>
+<body><article>
+<h1>Likelihood and Loss Functions: Why Language Models Minimize Cross-Entropy</h1>
+<h2>From a single coin to the cross-entropy loss: why models choose their numbers by maximum likelihood.</h2>
+<p><em>Originally published on Rank Zero on <time datetime="2026-11-26">November 26, 2026</time>. This is a condensed edition of one post in the Rank Zero series. Every figure in the original is interactive, and the full derivations, tables and exercises are there: <a href="https://somshekar632000.github.io/blog/likelihood/">read the full post</a>. Where the text says "the last post" or "the first post", it means the earlier posts of the series, which are listed on <a href="https://somshekar632000.github.io/blog/">the Rank Zero blog</a>.</em></p>
+<p>The last three posts built a way to score a model: how surprised it is by real data (cross-entropy), how that reads as a die (perplexity), and why only text it has never seen counts. Scoring is half the job. The other half is the reason a model has a score in the first place: a model is a recipe with numbers in it, and somebody has to choose the numbers.</p>
+<p>A coin that lands heads with chance θ has one number. The table of the bigram model of the names (how likely each letter is to follow each other letter) has up to 27 × 27 = 729 numbers. A modern language model has billions. All of them have to come from somewhere, and "choose the numbers under which the data you saw is least surprising" is an answer that is both simple and, as the second half of this post shows, hard to replace. It is called <strong>maximum likelihood</strong>, and its everyday face is the <strong>loss</strong>: the number that, with luck, falls in every training log.</p>
+<p>Then a second question, which is where a lot of beginners get stuck: why this score and not another? Accuracy is simpler to explain. Squared error is what most people reach for first. Both can be shown, with a live figure each, to ask for the wrong thing.</p>
+
+<blockquote><p><strong>The whole post in one paragraph</strong></p>
+<p>The likelihood of a model's numbers is the probability the model gave to the data you actually saw, read as a function of those numbers. Maximum likelihood picks the numbers where it peaks. Because probabilities multiply and underflow, we take logarithms, flip the sign and average, and the result is exactly the cross-entropy from the information post: "maximise the likelihood", "minimise the negative log-likelihood", "minimise the cross-entropy" and "minimise the KL divergence from the data" are one instruction in four outfits, and that instruction is the <strong>loss</strong>. For a table of probabilities its answer is simply counting. The loss is log loss rather than accuracy or a distance because it is the one score that rewards honest probabilities, charges without limit for being confidently wrong, and does not depend on how the leftover probability was spread.</p></blockquote>
+<h2>Probability looks forward, likelihood looks back</h2>
+<p>Start with the smallest model there is: a coin that lands heads with probability θ (the Greek letter theta; for now, just a name for "the coin's chance of heads"). A number like θ that the model's behaviour depends on is called a <strong>parameter</strong>. Choosing a model of this kind means choosing θ.</p>
+<p>If somebody tells you θ = 0.7, you can answer questions about the future. How likely is a particular sequence of ten flips, say HHTHHHTHHT? Each head multiplies the chance by 0.7, each tail by 0.3 (independence, from the first post). With 7 heads and 3 tails the sequence has probability 0.7⁷ × 0.3³ = 0.0022.</p>
+<p>Now turn the situation around. Nobody tells you θ. You are holding the ten flips, finished and fixed. The same formula still works, but the roles have swapped: the data is fixed and θ is what varies. Read this way, the very same expression is called the <strong>likelihood</strong> of θ:</p>
+<figure><img src="img/eq-1.png" alt="L(\theta) = \theta^{\,h}\,(1-\theta)^{\,t}"></figure>
+<p>h is the number of heads and t the number of tails in the data we have. L(θ) is the probability that a coin with chance θ would produce exactly this sequence.</p>
+<p>Same formula, new question. <strong>Probability</strong> asks: given the model, how likely is the data? <strong>Likelihood</strong> asks: given the data, how well does each possible model explain it? In everyday English the two words are close to synonyms. In statistics they are not, and the figure shows where they part ways.</p>
+<figure><img src="img/fig-ll-coin-5.png" alt="Figure 1, step 5 of 5"><figcaption>Figure 1, step 5 of 5: Take the logarithm, base 2, of every point, the same trick as in the previous posts: multiplying becomes adding. The curve is reshaped, but its peak stays at θ = 0.7, because a logarithm never changes which of two numbers is bigger. The peak sits at -8.81 bits, which is 0.881 bits per flip: exactly the entropy of a coin that lands heads 70% of the time.</figcaption></figure>
+<p>Three things to take from the figure.</p>
+<ul>
+<li><strong>The peak is the fraction of heads.</strong> Choosing the θ at the peak of the likelihood is called <strong>maximum likelihood estimation</strong>. The method in its modern form was worked out by Ronald Fisher between 1912 and 1922. Here its answer agrees with common sense: 7 of the 10 flips were heads, so say 0.7. Later we will meet cases where the answer is less obvious, and where this simple recipe is nonetheless the one still being used.</li>
+<li><strong>The likelihood curve is not a probability distribution over θ.</strong> Its heights are probabilities of the same data under different coins, and nothing makes them add up to 1. The area under this curve, between θ = 0 and 1, is 0.00076, not 1. The curve says how well each θ explains the data, not how probable each θ is. To get that you would need Bayes' rule (the first post) and a belief about θ held before the data.</li>
+<li><strong>The exact sequence versus "7 heads out of 10".</strong> There are 120 orderings of 7 heads among 10 flips, so "7 heads in any order" is 120 times as likely as one particular ordering (0.267 at θ = 0.7). That factor does not depend on θ, so it shifts the whole curve up and moves the peak nowhere.</li>
+</ul>
+<p>A computer does not need calculus to find the peak. It can try a hundred candidates and keep the best:</p>
+<pre>h, t = 7, 3                                   # 7 heads, 3 tails
+def likelihood(theta):
+    return theta**h * (1 - theta)**t          # probability of this exact sequence
+grid = [i / 100 for i in range(1, 100)]       # candidate values 0.01, 0.02, ... 0.99
+best = max(grid, key=likelihood)
+print(best, likelihood(best))
+print(likelihood(0.5), likelihood(0.9))</pre>
+<pre>0.7 0.0022235661
+0.0009765625 0.0004782968999999998</pre>
+<h2>From likelihood to a loss function</h2>
+<p>A <strong>loss function</strong> (also called a cost, an objective or an error) is a number computed from a model and some data that is small when the model is good and large when it is bad. Training a model means searching for the numbers inside it that make the loss as small as possible. How the search works is a later post; here we only need to know what it is searching for. For maximum likelihood the loss is the average negative log-likelihood: for each observation, the surprise -log q(xᵢ) of what happened, averaged over the data.</p>
+<p>Two practical points about that definition.</p>
+<p><strong>Units.</strong> The posts so far used logarithms to the base 2, so surprise was in bits. Almost every machine learning library uses the natural logarithm, so its loss is in <strong>nats</strong>. One nat is 1/ln 2 = 1.4427 bits, and the conversion is a plain multiplication. Perplexity does not care: e^(loss in nats) = 2^(loss in bits).</p>
+<p><strong>The target.</strong> The data does not say "the next letter has this distribution". It says "the next letter was <em>n</em>". In the language of cross-entropy, H(p, q) = -Σₓ p(x) log q(x), the data offers a distribution p that puts probability 1 on the outcome that happened and 0 on everything else. Such a distribution is called a <strong>one-hot</strong> target: one position holds a 1, and the others hold 0. Every term of the sum except one vanishes, so the loss for one observation is just -log q(what happened). Nothing else the model said matters directly. It matters only indirectly, because probabilities add up to 1, so every bit of probability spent elsewhere is taken from the truth.</p>
+<pre>import math
+q = [0.1, 0.6, 0.3]          # the model's probabilities for three possible outcomes
+y = [0, 1, 0]                # what happened: outcome number 1 (a one-hot target)
+ce = -sum(t * math.log(p) for t, p in zip(y, q) if t > 0)   # cross-entropy of the target against the model
+print(ce, -math.log(q[1]))   # identical: only the true outcome's term survives</pre>
+<pre>0.5108256237659907 0.5108256237659907</pre>
+<blockquote><p><strong>In research vs in production</strong></p>
+<p><strong>The target does not have to be one-hot.</strong> Nothing in the formula forces all the target's probability onto the observed outcome. <em>Label smoothing</em> takes a small amount ε of it away and shares it among the other outcomes: one common way, for three outcomes and ε = 0.1, turns the target (1, 0, 0) into (0.9, 0.05, 0.05). The loss is the same cross-entropy, but its minimum is no longer 0. It is the entropy of the softened target, 0.394 nats (0.569 bits), reached by a model that predicts exactly that target. The paper that introduced the Transformer (the architecture behind today's language models) trained with a label smoothing value of 0.1 and reports: "This hurts perplexity, as the model learns to be more unsure, but improves accuracy and BLEU score" (BLEU is a score for the quality of machine translations). It is a clean example of what the CCNet filter showed in the perplexity post: the number that is minimised and the number that is cared about can pull apart.</p></blockquote>
+<h3>Reading a loss number</h3>
+<p>A loss is only as useful as your ability to read it. Figure 5 is a ruler: where each of the models of the names sits, and what a given loss means in other units.</p>
+<figure><img src="img/fig-ll-units-5.png" alt="Figure 5, step 5 of 5"><figcaption>Figure 5, step 5 of 5: A loss of exactly 1 nat is a perplexity of e = 2.72, a typical probability of 37%, and 1.443 bits. The conversion is always the same: <b>bits = nats / ln 2 = nats × 1.4427</b>. Always say which unit and per what (symbol, byte, word), as in Basics 3.</figcaption></figure>
+<p>Three readings are worth memorising.</p>
+<ul>
+<li><strong>e⁻ˡᵒˢˢ is the typical probability the model gave to the truth.</strong> It is the geometric mean from the perplexity post, which is one over the perplexity. A loss of 2.45 nats means the model typically gave the right next letter about 8.6%.</li>
+<li><strong>Small differences are large.</strong> Going from 3.0 to 2.9 nats looks like a 3% improvement. In perplexity it is 20.1 to 18.2, 9.5% fewer effective choices, and on a 1,000-symbol text the better model finds the text e¹⁰⁰ ≈ 10⁴³ times more probable.</li>
+<li><strong>A fresh model has a known loss.</strong> A model that knows nothing gives every one of V options probability 1/V, so its loss is ln V: 3.30 nats for the 27 symbols of the names. A model that starts training from a loss far above ln V is confidently wrong from the start, which is a bug or a bad setup; one that starts far below it has been given the answer somehow. Andrej Karpathy lists this among the first checks in his recipe for training neural networks: "verify loss @ init. Verify that your loss starts at the correct loss value", which for n equally likely classes is -log(1/n).</li>
+</ul>
+<blockquote><p><strong>In research vs in production</strong></p>
+<p><strong>Which average?</strong> A training batch holds sequences of different lengths, so "the average loss" can mean two things. One is to add up the loss of every token and divide by the number of tokens. The other is to average within each sequence first and then average those averages.</p>
+<pre>losses_a = [4.0, 4.0]                       # a short sequence: 2 tokens, average loss 4.0
+losses_b = [1.0] * 8                        # a long sequence: 8 tokens, average loss 1.0
+mean_of_means = (sum(losses_a) / 2 + sum(losses_b) / 8) / 2
+token_mean = (sum(losses_a) + sum(losses_b)) / (2 + 8)
+print(mean_of_means, token_mean)</pre>
+<pre>2.5 1.6</blockquote>
+<p>The second number, 1.6, is the maximum-likelihood objective: every token is one observation. The first counts each token of the short sequence four times as heavily as a token of the long one. This is not a hypothetical. When a batch is too big to process at once and is split into smaller pieces whose results are combined afterwards, each piece reports its own mean, and combining them wrongly gives the first number. Hugging Face found its Trainer doing exactly that and wrote: "for gradient accumulation across token-level tasks like causal LM training [training a model to predict the next piece of text], the correct loss should be computed by the total loss across all batches in a gradient accumulation step divided by the total number of all non padding tokens in those batches. This is not the same as the average of the per-batch loss values." (Padding is the filler added to short sequences so that a batch is a neat rectangle; filler must not count as data. Gradient accumulation gets its own post later in the series.)</p></pre>
+<h2>Key takeaways</h2>
+<blockquote><p><strong>What to remember</strong></p>
+<ul>
+<li>The likelihood of a parameter is the probability the model gave to the fixed data, read as a function of the parameter. It is not a probability distribution over the parameter.</li>
+<li>Maximum likelihood picks the parameter at the peak. For a coin it is the fraction of heads; for a table of probabilities it is the counts divided by the totals.</li>
+<li>Multiplying many probabilities underflows, so work with the log. Negating and averaging gives the cross-entropy of the data's own fractions: average NLL = H(p̂, q) = H(p̂) + D_KL(p̂ ‖ q). Maximum likelihood, minimum NLL, minimum cross-entropy and minimum KL are one instruction.</li>
+<li>Gibbs' inequality is why counting is optimal. But unrestricted maximum likelihood memorises and gives 0 to the unseen, so the family of models and held-out data decide generalisation, and smoothing adds pretend counts to keep the peak off the edge.</li>
+<li>For a one-hot target the loss of one observation is -log q(truth). Average over tokens, not over per-sequence means. Libraries use nats; eˡᵒˢˢ is the perplexity, and e⁻ˡᵒˢˢ the typical probability of the truth.</li>
+<li>A fresh model over V options should start near ln V.</li>
+<li>A proper scoring rule makes honesty the best policy. Accuracy ties between honest and reckless forecasts, absolute error rewards claiming certainty, squared error and log loss are strictly proper. Among rules that look only at the probability given to the truth, with three or more outcomes, log loss is the only strictly proper one.</li>
+<li>Log loss is unbounded for confident mistakes, pushes hardest where the model is most wrong, and bounds the error rate from above in bits.</li>
+</ul></blockquote>
+<hr>
+<p><strong>Read the full post, with the interactive figures, derivations and questions with answers:</strong> <a href="https://somshekar632000.github.io/blog/likelihood/">Basics: Likelihood and Loss Functions</a></p>
+<p>This is one post from <strong>Rank Zero</strong>, a series that builds language models up from the fundamentals, one concept at a time. <a href="https://somshekar632000.github.io/blog/">Read the whole series</a>.</p>
+<p><strong>Somshekar M, Generative AI Engineer at BharatGen</strong><br>
+<a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a> · <a href="https://github.com/somshekar632000">GitHub</a> · <a href="https://somshekar632000.github.io/blog/">Rank Zero blog</a></p>
+</article></body></html>

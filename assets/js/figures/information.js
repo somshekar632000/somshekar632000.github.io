@@ -246,7 +246,7 @@
       // left: truth vs model bars, for the outcomes that actually occur after q plus u
       var ids = []; for (var i = 0; i < V; i++) if (p[i] > 0) ids.push(i);
       ids.sort(function (a, b) { return p[b] - p[a]; });
-      var pw = narrow ? W - 30 : W * 0.46, bh = narrow ? 150 : H0 - 56, x0 = 40, y0 = 20, bw = (pw - x0) / ids.length;
+      var pw = narrow ? W - 30 : W * 0.46, bh = narrow ? 150 : H0 - 74, x0 = 40, y0 = 20, bw = (pw - x0) / ids.length;
       ctx.fillStyle = C.muted; ctx.font = "11px " + C.mono; ctx.fillText("truth p (blue) vs model q (orange)", x0, 12);
       ids.forEach(function (k, j) {
         var x = x0 + j * bw, hp = bh * Math.sqrt(p[k]), hq = bh * Math.sqrt(Math.min(1, q[k]));
@@ -255,18 +255,19 @@
         ctx.fillStyle = C.text; ctx.font = "12px " + C.body; ctx.textAlign = "center"; ctx.fillText(show(D.chars[k]), x + bw / 2, y0 + bh + 14);
         ctx.fillStyle = C.muted; ctx.font = "10px " + C.mono; ctx.fillText((-Math.log2(q[k])).toFixed(1), x + bw / 2, y0 + bh + 26); ctx.textAlign = "left";
       });
-      ctx.fillStyle = C.muted; ctx.font = "10px " + C.mono; ctx.fillText("bits each costs under q:", 2, y0 + bh + 26 + (narrow ? 0 : 0));
+      ctx.fillStyle = C.muted; ctx.font = "10px " + C.mono; ctx.fillText("bits each costs under q (the number under each letter)", 2, y0 + bh + 42);
       // right: running average cost
-      var ox = narrow ? 40 : x0 + pw + 40, oy = narrow ? y0 + bh + 52 : y0, ow = (narrow ? W - 50 : W - ox - 14), oh = narrow ? H0 - oy - 26 : bh, hp0 = H(p), ce = CE(p, q);
+      var ox = narrow ? 40 : x0 + pw + 40, oy = narrow ? y0 + bh + 62 : y0, ow = (narrow ? W - 50 : W - ox - 14), oh = narrow ? H0 - oy - 26 : bh, hp0 = H(p), ce = CE(p, q);
       var top = Math.max(7, ce + 1), n = hist.length;
       function Y(v) { return oy + oh - oh * Math.min(v, top) / top; }
       ctx.strokeStyle = C.line; ctx.beginPath(); ctx.moveTo(ox, oy); ctx.lineTo(ox, oy + oh); ctx.lineTo(ox + ow, oy + oh); ctx.stroke();
       ctx.fillStyle = C.muted; ctx.font = "11px " + C.mono; ctx.fillText("average bits per letter so far", ox + 4, oy - 6);
       for (var v = 0; v <= top; v += 2) ctx.fillText(String(v), ox - 18, Y(v) + 4);
       ctx.fillStyle = Fig.alpha(C.danger, 0.12); ctx.fillRect(ox, Y(ce), ow, Y(hp0) - Y(ce));
-      [[hp0, C.accent3, "entropy H(p) = " + hp0.toFixed(2)], [ce, C.accent2, "cross-entropy H(p,q) = " + (isFinite(ce) ? ce.toFixed(2) : "∞")]].forEach(function (g) {
+      [[hp0, C.accent3, "entropy H(p) = " + hp0.toFixed(2)], [ce, C.accent2, "cross-entropy H(p,q) = " + (isFinite(ce) ? ce.toFixed(2) : "∞")]].forEach(function (g, gi) {
         ctx.strokeStyle = g[1]; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(ox, Y(g[0])); ctx.lineTo(ox + ow, Y(g[0])); ctx.stroke(); ctx.setLineDash([]);
-        ctx.fillStyle = g[1]; ctx.fillText(g[2], ox + ow - 200, Y(g[0]) - 5);
+        var dy = (gi === 1 && Math.abs(Y(ce) - Y(hp0)) < 18) ? 15 : -5;        // when the model matches the truth the two lines coincide: put the second label below its line
+        ctx.fillStyle = g[1]; ctx.fillText(g[2], ox + ow - 200, Y(g[0]) + dy);
       });
       if (ce - hp0 > 0.3) { ctx.fillStyle = C.danger; ctx.fillText("KL = " + (ce - hp0).toFixed(2) + " bits wasted", ox + 8, (Y(ce) + Y(hp0)) / 2 + 4); }
       if (n) {

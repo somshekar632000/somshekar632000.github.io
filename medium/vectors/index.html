@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Vectors, Dot Products and Norms: What Every ML Paper Assumes You Know</title>
+<meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://somshekar632000.github.io/blog/vectors/">
+<meta name="description" content="The dot product, cosine similarity and the L1, L2 and L-infinity norms, built from a pair of arrows.">
+<meta property="article:published_time" content="2026-12-04T00:00:00+05:30"><meta name="author" content="Somshekar M">
+<meta name="medium:tags" content="Machine Learning, Linear Algebra, Embeddings, Attention, Data Science">
+<style>body{font:18px/1.6 Georgia,serif;max-width:700px;margin:40px auto;padding:0 18px;color:#242424}img{max-width:100%}figure{margin:26px 0;text-align:center}figcaption{font:14px/1.45 sans-serif;color:#666;margin-top:6px}pre{background:#f5f5f5;padding:12px;overflow:auto;font-size:14px}blockquote{border-left:3px solid #242424;margin-left:0;padding-left:18px}</style></head>
+<body><article>
+<h1>Vectors, Dot Products and Norms: What Every ML Paper Assumes You Know</h1>
+<h2>The dot product, cosine similarity and the L1, L2 and L-infinity norms, built from a pair of arrows.</h2>
+<p><em>Originally published on Rank Zero on <time datetime="2026-12-04">December 4, 2026</time>. This is a condensed edition of one post in the Rank Zero series. Every figure in the original is interactive, and the full derivations, tables and exercises are there: <a href="https://somshekar632000.github.io/blog/vectors/">read the full post</a>. Where the text says "the last post" or "the first post", it means the earlier posts of the series, which are listed on <a href="https://somshekar632000.github.io/blog/">the Rank Zero blog</a>.</em></p>
+<p>Until now every number in this series has been a single number: a probability, a surprise in bits, a loss. A model works with lists of them. After reading "q", it holds one score for every possible next letter, all together, as a list. A row of the bigram table (a bigram is a pair of neighbouring letters), the counts of every letter that followed one chosen letter, is a list. The target of the loss, with a 1 on the true letter and 0 everywhere else, is a list. A list of numbers treated as one object is a <strong>vector</strong>. This post is about two things that nearly every model does to vectors, thousands of times for every word it reads: measuring <strong>how big</strong> one is, which is the job of a <strong>norm</strong>, and measuring <strong>how well two of them line up</strong>, which is the job of a <strong>dot product</strong>.</p>
+<p>Papers write all of this in shorthand: x ∈ ℝᵈ, xᵀ y, ‖x‖₂, x̂, sim(x, y)/τ. Each is a sentence compressed into a few symbols. One section of this post decodes them, and then takes apart two formulas from real papers using nothing but what the series has taught so far: the scaled attention score of the Transformer paper, and the objective of CLIP.</p>
+<p>The running examples are the usual ones. A name becomes a vector by counting its letter pairs, and a letter becomes a vector through its row of the bigram table. These are crude vectors, which is the reason to use them: you can see exactly what each position holds, and what the vector therefore cannot know.</p>
+
+<blockquote><p><strong>The whole post in one paragraph</strong></p>
+<p>A vector is a list of d numbers, which can be read as a list, as an arrow, or as a row of features. Adding and scaling work one position at a time. The dot product multiplies matching positions and adds them up; equivalently it is |a| |b| cos θ, so it is positive when the vectors agree, zero when they are perpendicular and negative when they oppose. A model's score for an option is such a dot product, which makes the length of the context vector act like an inverse temperature. A vector's length is its L2 norm, √(a · a); dividing by it leaves a unit vector, and the dot product of two unit vectors is their cosine similarity. The L2 norm is one of a family of norms, ‖x‖ₚ, whose "all points of size 1" shapes differ: a circle for L2, a diamond for L1 (whose corners give exact zeros) and a square for L-infinity. Which measure you pick changes which neighbours you find. Papers compress all of it into symbols, and a handful of them cover most of what you will meet.</p></blockquote>
+<h2>Adding, scaling and the dot product</h2>
+<p>Two operations make a list of numbers a vector. <strong>Adding</strong> two vectors of the same dimension adds the matching entries. <strong>Scaling</strong> multiplies every entry by one number. Both work position by position, so neither needs geometry, and both have a picture. Adding is walking along one arrow and then along the other. Scaling stretches an arrow, flips it if the number is negative, and never turns it. The third operation, the dot product, is the one the rest of this post leans on. Figure 1 builds all three on the page. The arrow tips can be dragged.</p>
+<figure><img src="img/fig-vc-arrows-6.png" alt="Figure 1, step 6 of 8"><figcaption>Figure 1, step 6 of 8: It has a picture, though. Drop a perpendicular from the tip of b onto the line of a: the point where it lands is b's <b>shadow</b> on a, of length |b| cos θ = 1.58. The dot product is a's length times that shadow: 3.16 × 1.58 = 5. So a · b = |a| |b|cos θ, where θ is the angle between them (here 45°). The same number, computed two ways.</figcaption></figure>
+<p>In symbols, for two vectors a and b with d entries each:</p>
+<figure><img src="img/eq-1.png" alt="a \cdot b \;=\; \sum_{i=1}^{d} a_i b_i \;=\; a_1 b_1 + a_2 b_2 + \dots + a_d b_d \;=\; \lvert a \rvert \, \lvert b \rvert \cos\theta"></figure>
+<p>|a| is the length of a (made precise two sections down, where papers write it ‖a‖) and θ is the angle between the two arrows. The first form is a recipe, and needs no geometry. The last is a picture, and needs lengths and an angle. They are the same number, which is what makes the dot product useful: a computer uses the recipe, and a person thinks with the picture.</p>
+<p>The picture gives the dot product its meaning. cos θ is 1 when the vectors point the same way, 0 at a right angle and -1 when they point opposite ways. So the dot product is <strong>positive</strong> when the vectors broadly agree, <strong>zero</strong> when they are perpendicular (the word is <strong>orthogonal</strong>: neither says anything about the other), and <strong>negative</strong> when they oppose. Its size also grows with the lengths of both vectors, which will matter a great deal in a moment.</p>
+<pre>import math
+a, b = [3, 1], [1, 2]
+add = [x + y for x, y in zip(a, b)]                    # add matching positions
+scaled = [2 * x for x in a]                            # multiply every position
+dot = sum(x * y for x, y in zip(a, b))                 # multiply matching positions, then add
+length = lambda v: math.sqrt(sum(x * x for x in v))
+cos = dot / (length(a) * length(b))
+print(add, scaled, dot)
+print(round(length(a), 3), round(length(b), 3), round(cos, 4), round(math.degrees(math.acos(cos)), 1))</pre>
+<pre>[4, 3] [6, 2] 5
+3.162 2.236 0.7071 45.0</pre>
+<h2>A score is a dot product</h2>
+<p>Here is the job the dot product does in a language model. After reading some text, the network has built a vector for the context. Each possible next token has a vector of its own. The <strong>score</strong> of a token, the logit of the last post, is the dot product of the two: large and positive when the vectors point the same way, near zero when they are unrelated, negative when they oppose. The softmax then turns the scores into probabilities. Figure 2 is the smallest version of that: four options placed by hand around a circle, and a context vector you can turn and stretch. It is a toy, with no trained model behind it, but the arithmetic is the real thing.</p>
+<figure><img src="img/fig-vc-score-3.png" alt="Figure 2, step 3 of 5"><figcaption>Figure 2, step 3 of 5: Now keep the direction and make the context vector <b>three times longer</b>. Every dot product triples: 2.6, 1.5, -2.6, -1.5. The ranking is the same, but the probabilities are far more decided: A 74%, B 25%, C 0.4%, D 1.2%. A longer vector is a more confident one.</figcaption></figure>
+<p>Two things in the figure are worth holding on to.</p>
+<ul>
+<li><strong>Direction chooses the favourite.</strong> The option that the context points towards gets the highest score. Rotate the context and the winner changes; at 135° it sits exactly between B and C, which tie.</li>
+<li><strong>Length is confidence.</strong> Multiplying the context vector by a number λ multiplies every dot product by λ, which is the same as dividing every score by T = 1/λ in the temperature formula of the softmax post. So a vector that is three times longer behaves like a temperature of 1/3: the ranking stays, and the probabilities become far more decided. A very short vector behaves like a very high temperature and expresses no preference. What the last post did to the scores by hand, the size of a vector does implicitly.</li>
+</ul>
+<pre>import math
+def softmax(z):
+    m = max(z); e = [math.exp(v - m) for v in z]; s = sum(e); return [v / s for v in e]
+options = [(1, 0), (0, 1), (-1, 0), (0, -1)]           # four options, as arrows at 0, 90, 180 and 270 degrees
+def probs(angle, length):
+    c = (length * math.cos(math.radians(angle)), length * math.sin(math.radians(angle)))
+    scores = [c[0] * o[0] + c[1] * o[1] for o in options]
+    return [round(100 * p, 1) for p in softmax(scores)]
+print(probs(30, 1))
+print(probs(30, 3))                                    # same direction, three times longer
+print(probs(30, 0.3))                                  # same direction, much shorter</pre>
+<pre>[47.0, 32.6, 8.3, 12.0]
+[73.8, 24.6, 0.4, 1.2]
+[31.7, 28.4, 18.9, 21.0]</pre>
+<p>In a real model the context vector has thousands of entries, it is computed by the network from the text so far, and the options are every token in the vocabulary, each with its own learned vector. How those are built and trained is the business of later posts. What carries over is the last step: one dot product per option, then a softmax.</p>
+<p>The dot product also hides inside three things you have already met, and papers often write them that way.</p>
+<ul>
+<li><strong>Expected value.</strong> The expected value of a quantity that takes the values xᵢ with probabilities pᵢ is Σᵢ pᵢ xᵢ = p · x. For a fair die, with every pᵢ = 1/6, it is 3.5, the average of 1 to 6.</li>
+<li><strong>Picking out one entry.</strong> The dot product of any vector with a one-hot vector is the entry where the 1 sits. The loss of the softmax post, log Z - zₜᵣᵤₑ, is therefore log Z - z · y, with y the one-hot target.</li>
+<li><strong>Cross-entropy itself.</strong> -Σᵢ yᵢ log pᵢ is - y · log p: the one-hot target dotted with the log-probabilities, which picks out the log-probability of the true option.</li>
+</ul>
+<pre>p = [1/6] * 6                                          # a fair die
+x = [1, 2, 3, 4, 5, 6]
+print(round(sum(pi * xi for pi, xi in zip(p, x)), 4))  # the expected value is a dot product
+z = [2.0, 1.0, 0.1]                                    # three scores
+y = [0, 1, 0]                                          # a one-hot target: option 1 is the true one
+print(sum(zi * yi for zi, yi in zip(z, y)))            # a dot product with a one-hot vector picks out one entry</pre>
+<pre>3.5
+1.0</pre>
+<h2>A norm is a ruler: L1, L2, L-infinity and L<em>p</em></h2>
+<p>The length above is one way of measuring a vector's size. It is not the only one, and a measure of size that obeys three sensible rules is called a <strong>norm</strong>. Writing ‖x‖ for the size of x, the rules are:</p>
+<ol>
+<li>A size is never negative, and it is zero only for the zero vector.</li>
+<li>Scaling a vector by k scales its size by |k|: ‖kx‖ = |k| ‖x‖. Doubling a vector doubles its size, and flipping it changes nothing.</li>
+<li>The <strong>triangle inequality</strong>: ‖x + y‖ ≤ ‖x‖ + ‖y‖. Going straight is never longer than going via a detour.</li>
+</ol>
+<p>Several different rulers pass these tests. They differ in how they add up the entries.</p>
+<figure><img src="img/tbl-3.png" alt="Table: Name Formula For [3, -4] Everyday reading L1 (sum of absolute values) |x₁| + … + |x_d| 7 walking along a street grid L2 (Euclidean) √(x₁² + … + x_d²) 5 the straight line L-infinity"></figure>
+<p>(The p = 3 value is (27 + 64)^(1/3) = 4.50.) For any vector, ‖x‖∞ ≤ ‖x‖₂ ≤ ‖x‖₁, which the [3, -4] column shows: 4 ≤ 5 ≤ 7. One more is often called a norm, the <strong>L0 "norm"</strong>, the number of non-zero entries. It breaks the second rule (doubling a vector does not double its count of non-zero entries), so strictly it is not a norm, but papers use it constantly to mean "how many entries are active", and ‖x‖₀ is how they write it.</p>
+<p>What does the choice of ruler change? Each norm has a characteristic shape of "all points of size exactly 1", the <strong>unit ball</strong>. Figure 3 draws it, and then uses it to answer one question: which point on a line is closest to the origin, when closeness is measured with each ruler?</p>
+<figure><img src="img/fig-vc-norms-6.png" alt="Figure 3, step 6 of 7"><figcaption>Figure 3, step 6 of 7: With L1 the diamond touches the line at its <b>corner</b>, at [0, 1]. The answer has a zero in it. Corners of the L1 ball lie on the axes, so minimising L1 tends to land on points where some coordinates are exactly zero, which is why an L1 penalty is used to get <b>sparse</b> answers.</figcaption></figure>
+<p>The right-hand panel is the reason people care. For L2 the answer is [0.4, 0.8], with norm 0.894. For L1 it is [0, 1], with norm 1. For L-infinity it is [2/3, 2/3], with norm 0.667. The diamond of L1 has its corners on the axes, and a growing diamond meets a generic line at a corner, so the L1-smallest solution tends to have <strong>exact zeros</strong>. The round L2 ball has no corners and leaves every coordinate a little non-zero, and the square of L-infinity pushes the entries towards equality. Tibshirani's 1996 paper on the "lasso" built a method on this property: its abstract says that, because of the constraint on the sum of absolute values, the method "tends to produce some coefficients that are exactly 0 and hence gives interpretable models". This is why an L1 penalty is the standard way to ask for <strong>sparse</strong> answers, with most entries zero.</p>
+<h3>Where each one turns up</h3>
+<figure><img src="img/tbl-4.png" alt="Table: Norm Where you will meet it L2 distance between embeddings; squared error and its average, the mean squared error (below); the L2 penalty that pulls weights towards zero (weight de"></figure>
+<p>Two of those have a sentence in the literature worth quoting. Goodfellow, Shlens and Szegedy, in their paper on adversarial examples, expect a classifier "to assign the same class to x and x̃ so long as ‖η‖∞ &lt; ε, where ε is small enough to be discarded by the sensor or data storage apparatus", a bound on the largest change to any one pixel and so an L-infinity ball around the original image. And the LLM.int8() paper defines absmax quantization as scaling "by multiplying with s_(x_f16) which is 127 divided by the absolute maximum of the entire tensor. This is equivalent to dividing by the infinity norm and multiplying by 127."</p>
+<h3>Squared norms, and the mean squared error</h3>
+<p>Papers often write ‖x‖₂², the <em>squared</em> L2 norm, which is just x · x = Σᵢ xᵢ² with no square root. Minimising the squared length and minimising the length find the same point, and the squared version is smoother and cheaper, so it is the one that appears. The squared error of the likelihood post is exactly this: for predictions ŷ and true values y with n entries, the <strong>mean squared error</strong> is</p>
+<figure><img src="img/eq-8.png" alt="\text{MSE} \;=\; \frac{1}{n}\,\lVert \hat{y} - y \rVert_2^2"></figure>
+<p>For ŷ = [2, 3] and y = [1, 5], the errors are [1, -2], the squared L2 norm is 1 + 4 = 5, and the MSE is 5/2 = 2.5.</p>
+<h3>Probabilities are vectors with a norm of 1</h3>
+<p>A probability distribution over K options is a vector with no negative entries whose L1 norm is 1. A one-hot vector is the extreme case, where all of L1, L2 and L-infinity equal 1. The L2 norm of a distribution says how concentrated it is: for five equally likely options, ‖p‖₂² = 5 × 0.2² = 0.2, and its reciprocal, 1/‖p‖₂², is exactly 5. In general 1/‖p‖₂² behaves like a number of equally likely choices, a cousin of the perplexity of the third post that weights rare options differently. For the first letter of the names, perplexity is 19.0 and 1/‖p‖₂² is 15.6.</p>
+<pre>import numpy as np
+x = np.array([3.0, -4.0])
+print(np.linalg.norm(x, 1), np.linalg.norm(x, 2), np.linalg.norm(x, np.inf), np.count_nonzero(x))
+print(np.linalg.norm(np.ones(4)), np.linalg.norm(np.ones(4096)))       # the L2 norm of d ones is sqrt(d)
+p = np.array([0.7, 0.1, 0.1, 0.1])                    # a probability distribution is a vector too
+print(round(np.linalg.norm(p, 1), 3), round(1 / np.linalg.norm(p) ** 2, 3))   # its L1 norm is 1; 1/L2^2 acts like a number of choices
+print(round(1 / np.linalg.norm(np.full(5, 0.2)) ** 2, 3))                    # five equally likely options give exactly 5</pre>
+<pre>7.0 5.0 4.0 2
+2.0 64.0
+1.0 1.923
+5.0</pre>
+<p>Look at the second line. A vector of 4 ones has L2 norm 2, and a vector of 4,096 ones has L2 norm 64. The norm of a vector with d similar entries grows like √d, simply because there are more entries to add up. The same happens to dot products, and the next post is about what that does.</p>
+<h2>Key takeaways</h2>
+<blockquote><p><strong>What to remember</strong></p>
+<ul>
+<li>A <strong>vector</strong> is a list of d numbers (x ∈ ℝᵈ), seen as a list, as an arrow, or as a row of features. Adding and scaling work position by position.</li>
+<li>The <strong>dot product</strong> multiplies matching entries and adds: a · b = Σᵢ aᵢ bᵢ = |a| |b| cos θ. Positive means agreeing, zero means perpendicular, negative means opposing.</li>
+<li>A model's <strong>score</strong> for an option is a dot product. The context vector's <strong>direction</strong> picks the favourite and its <strong>length</strong> acts as an inverse temperature.</li>
+<li>Length is √(a · a), the <strong>L2 norm</strong>. Dividing by it gives a <strong>unit vector</strong>; the dot product of two unit vectors is the <strong>cosine similarity</strong>; for unit vectors, |â - b̂|² = 2 - 2cos θ, so dot product, cosine and distance rank neighbours identically.</li>
+<li>A <strong>norm</strong> is a measure of size with three rules. <strong>L1</strong> adds absolute values (a diamond unit ball), <strong>L2</strong> is the straight line (a circle), <strong>L-infinity</strong> is the biggest entry (a square), and ‖x‖ₚ links them. ‖x‖∞ ≤ ‖x‖₂ ≤ ‖x‖₁.</li>
+<li>The shape matters: the smallest-norm point on a line is a <strong>corner</strong> for L1, which gives exact zeros (<strong>sparsity</strong>), the usual point for L2, and an even spread for L-infinity.</li>
+<li>Mean squared error is 1/n‖ŷ - y‖₂². A probability vector has L1 norm 1, and 1/‖p‖₂² acts like a number of equally likely choices.</li>
+<li>On real names, the dot product favours longer names, cosine the same proportions, and L2 the fewest differences. A vector holds only the features it was built from: letter pairs know spelling, not meaning.</li>
+<li>The paper shorthand covers most of it: xᵀ y, ‖x‖₂, x̂, sim/τ. Attention's 1/√dₖ is a temperature that keeps the spread of dot products at 1; CLIP is normalised vectors, a table of cosines, a temperature and the cross-entropy of the earlier posts.</li>
+</ul></blockquote>
+<hr>
+<p><strong>Read the full post, with the interactive figures, derivations and questions with answers:</strong> <a href="https://somshekar632000.github.io/blog/vectors/">Basics: Vectors, Dot Products and Norms</a></p>
+<p>This is one post from <strong>Rank Zero</strong>, a series that builds language models up from the fundamentals, one concept at a time. <a href="https://somshekar632000.github.io/blog/">Read the whole series</a>.</p>
+<p><strong>Somshekar M, Generative AI Engineer at BharatGen</strong><br>
+<a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a> · <a href="https://github.com/somshekar632000">GitHub</a> · <a href="https://somshekar632000.github.io/blog/">Rank Zero blog</a></p>
+</article></body></html>

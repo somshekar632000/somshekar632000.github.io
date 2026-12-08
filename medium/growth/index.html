@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Growth Rates, Logarithms and Power Laws: How to Read a Scaling Plot Without Being Fooled</title>
+<meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://somshekar632000.github.io/blog/growth/">
+<meta name="description" content="What quadratic and exponential really mean, and how to read a log-log scaling plot without being fooled.">
+<meta property="article:published_time" content="2026-12-04T00:00:00+05:30"><meta name="author" content="Somshekar M">
+<meta name="medium:tags" content="Machine Learning, Scaling Laws, Power Laws, Mathematics, Data Science">
+<style>body{font:18px/1.6 Georgia,serif;max-width:700px;margin:40px auto;padding:0 18px;color:#242424}img{max-width:100%}figure{margin:26px 0;text-align:center}figcaption{font:14px/1.45 sans-serif;color:#666;margin-top:6px}pre{background:#f5f5f5;padding:12px;overflow:auto;font-size:14px}blockquote{border-left:3px solid #242424;margin-left:0;padding-left:18px}</style></head>
+<body><article>
+<h1>Growth Rates, Logarithms and Power Laws: How to Read a Scaling Plot Without Being Fooled</h1>
+<h2>What quadratic and exponential really mean, and how to read a log-log scaling plot without being fooled.</h2>
+<p><em>Originally published on Rank Zero on <time datetime="2026-12-04">December 4, 2026</time>. This is a condensed edition of one post in the Rank Zero series. Every figure in the original is interactive, and the full derivations, tables and exercises are there: <a href="https://somshekar632000.github.io/blog/growth/">read the full post</a>. Where the text says "the last post" or "the first post", it means the earlier posts of the series, which are listed on <a href="https://somshekar632000.github.io/blog/">the Rank Zero blog</a>.</em></p>
+<p>Sooner or later every idea in machine learning turns into a sentence of the form "this gets bigger when that gets bigger". The count table of the first posts needs more rows when the context gets longer. The cost of comparing every word with every other one gets bigger when the text gets longer. The loss of a model gets smaller when it sees more data. The chance that a long task goes right gets smaller when the task has more steps. Each sentence is true, and each one hides a different <em>shape</em> of "bigger". The shape is what decides whether a plan is feasible, and it is rarely taught as a topic in its own right.</p>
+<p>This post teaches the shapes: linear, quadratic, exponential and logarithmic, and the one that matters most for modern models, the power law. It also teaches the skill that goes with them, reading a graph drawn on logarithmic axes, which is where most scaling results in this field are plotted. The examples are the ones you already have: the names, the Kannada words, the bigram tables, and two real text samples. No result in this post is made up. One of them, a scaling law you can run in your browser, comes with a warning that it fits well and still predicts badly.</p>
+
+<blockquote><p><strong>The whole post in one paragraph</strong></p>
+<p>To compare growth rates, ask what happens to the cost when the input <strong>doubles</strong>: it gains a constant (logarithmic), doubles (linear), quadruples (quadratic) or is multiplied by a growing factor (exponential). A logarithm is the inverse of growth, counting how many doublings, digits or yes/no questions a number is worth, and it is why enormous ranges fit on one page. On a log-vertical plot an exponential is a straight line; on a log-log plot a power law y = c x⁻ᵃ is a straight line whose slope is its exponent. Real text follows such a law (Zipf's law, with slopes -0.87 in English and -0.73 in Kannada here), and so does the loss of a model with more data, but a straight-looking log-log plot is weaker evidence than it appears, and a fitted line can extrapolate badly. Exponential decay is the shape of long chains: a step that is right 99% of the time gives a 100-step chain a 37% chance, and a name's probability falls by a factor of about 11 per letter, which is the perplexity.</p></blockquote>
+<h2>The one question: what happens when the input doubles?</h2>
+<p>Suppose a method takes n things as input and does some amount of work, which we will call its <strong>cost</strong>. It might be time, or memory. The honest way to describe how the cost grows is not a formula but a response to a question: <em>if I double n, what happens to the cost?</em> The answers sort methods into families.</p>
+<figure><img src="img/fig-gr-race-5.png" alt="Figure 1, step 5 of 5"><figcaption>Figure 1, step 5 of 5: Growth rates decide who wins eventually, not who wins now. Put the marker at n = 10: 2¹⁰ = 1,024 has just overtaken n³ = 1,000, and from there on it never looks back. Before that, n³ is larger, so for small inputs an "expensive" growth rate can be cheaper in practice.</figcaption></figure>
+<figure><img src="img/tbl-1.png" alt="Table: Family Cost When the input doubles… A familiar case logarithmic log n the cost goes up by a constant (one more step) finding one item among n with yes/no questions linear n the cos"></figure>
+<p>The last row is the one to feel. Doubling n in 2ⁿ does not multiply the cost by a fixed number. It squares it: 2¹⁶ = 65,536 becomes 2³² = 4,294,967,296. That is why an exponential cost does not get more expensive in the usual sense; it becomes impossible. Thirty switches have about a billion settings; a hundred switches have about 10³⁰.</p>
+<h3>Big-O, and what it leaves out</h3>
+<p>The notation you will see for these families is <strong>big-O</strong>: a method with cost O(n²) ("order n squared") is one whose cost, for large enough n, is at most some constant times n². It throws away two things on purpose: the constant, and the behaviour for small n. That makes it a statement about the <em>long run</em>, and the long run can be a long way off. A method that costs 1000 n log₂ n and one that costs n² are in different families, but the second is cheaper for every n below 13,747. The last step of Figure 1 shows the same effect between n³ and 2ⁿ: the exponential is the bigger one only from n = 10 on. Growth rate tells you who wins <em>eventually</em>. Which side of the crossover you live on is a separate question, and often the one that matters.</p>
+<p>The same words apply to <strong>memory</strong> (often called <em>space</em>) as to time. "Quadratic in the length of the text" can describe how many operations a method does, or how many numbers it must hold at once, and the two can be different families for the same method. Later in the series that distinction explains a great deal about how long-text models are built.</p>
+<pre>def count_pairs(items):                      # every item against every later item
+    count = 0
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            count += 1
+    return count
+for n in (10, 100, 1000):
+    print(n, count_pairs(list(range(n))))</pre>
+<pre>10 45
+100 4950
+1000 499500</pre>
+<p>The count is n(n-1)/2, quadratic. Ten times as many items made it 110 times bigger, the 100-fold of n² plus a little. For a text of a million symbols, comparing every position with every other means about 5 × 10¹¹ comparisons. Nothing in that sentence says the method is bad, only that its cost has a shape, and now you can tell what shape.</p>
+<h2>Logarithms: the inverse of growth</h2>
+<p>Exponential growth asks "what is the result of doubling k times?", and the answer is 2ᵏ. A <strong>logarithm</strong> turns the question around: "how many doublings does it take to reach this number?". So log₂ 1000 ≈ 10, because ten doublings take 1 to 1,024. The logarithm of a number is, roughly, its <em>size measured in repeated steps</em>, and this explains every place where logs have turned up in this series already.</p>
+<ul>
+<li><strong>Yes/no questions.</strong> To find one item among n, each question can at best halve the candidates, so you need log₂ n questions. That is the whole content of Basics 2: a number of bits is a number of yes/no questions. Finding one person among 8 billion takes 33 questions, because 2³³ ≈ 8.6 billion. <em>Doubling the number of items adds one question.</em> That is what "logarithmic" means in the table above.</li>
+<li><strong>Digits.</strong> The number of digits of a number is about its base-10 logarithm: 1,000 has 4 digits and log₁₀ 1000 = 3. The likelihood of the names under the bigram model in Basics 4, 10^(-243,150), is a decimal point followed by 243,149 zeros, and it is perfectly describable in a few characters because we wrote down its logarithm instead.</li>
+<li><strong>Products become sums.</strong> log(ab) = log a + log b, the identity behind log-likelihood, behind adding evidence in Basics 5, and behind the fact that a sequence's surprise is the sum of its parts.</li>
+<li><strong>The base only rescales.</strong> log₂ x and log₁₀ x always differ by the same factor, log₂ x = 3.32 × log₁₀ x, whatever x. Bits, nats and "orders of magnitude" are the same measurement in different units.</li>
+</ul>
+<pre>import math
+for n in (1000, 10**6, 8 * 10**9):
+    print(n, math.ceil(math.log2(n)), len(str(n)))      # yes/no questions needed, and number of digits
+print(math.log2(1000) / math.log10(1000), math.log2(10**6) / math.log10(10**6))</pre>
+<pre>1000 10 4
+1000000 20 7
+8000000000 33 10
+3.321928094887362 3.321928094887362</pre>
+<p>One last property, because it is the reason logarithms are drawn on axes: <strong>a logarithm compresses ranges</strong>. Going from 1 to a million is 20 doublings; going from a million to a billion is 10 more. On a chart where equal distances mean equal <em>ratios</em>, a million and a trillion fit side by side with 1 and 10. That is a log axis, and the next sections are about reading one.</p>
+<h2>Reading a log axis: what a straight line means</h2>
+<p>There are three kinds of plot, and which of them makes a relationship <em>straight</em> tells you its family. This is the cheat sheet that is worth printing.</p>
+<figure><img src="img/tbl-2.png" alt="Table: Axes A straight line means Its slope is Example both linear linear growth, y = a x + b the constant increase per unit x the cost of reading a text log y, linear x exponential growt"></figure>
+<p>Why does the log-log case work? Take logs of y = c xᵃ: log y = log c + a log x, which is a straight line in log y against log x, with slope a. The distinction between the last two rows is the one to keep clear. In an exponential, adding a constant to x multiplies y by a constant. In a power law, <em>multiplying</em> x by a constant multiplies y by a constant: double x and y changes by the same factor 2ᵃ at any x whatever, which is why power laws are also called scale-free.</p>
+<pre>import math
+xs = list(range(1, 1001))
+ys = [3000 / x ** 1.2 for x in xs]                       # a power law with exponent -1.2 and constant 3000
+lx, ly = [math.log10(x) for x in xs], [math.log10(y) for y in ys]
+mx, my = sum(lx) / len(lx), sum(ly) / len(ly)
+slope = sum((a - mx) * (b - my) for a, b in zip(lx, ly)) / sum((a - mx) ** 2 for a in lx)
+print(round(slope, 3), round(10 ** (my - slope * mx)))   # slope is the exponent; the intercept gives the constant</pre>
+<pre>-1.2 3000</pre>
+<p>Fitting a straight line to the logarithms recovers both numbers. That is the whole method behind the plots that follow.</p>
+<h3>Zipf's law, on real English and Kannada</h3>
+<p>The best-known power law in language is about words. Count how often every distinct word occurs in a text and sort them by frequency. Zipf's law, named after the linguist George Kingsley Zipf, says that the frequency of the r-th most common word is roughly proportional to 1/r: the second word half as common as the first, the third a third as common. Figure 4 tests it on the 488 aligned English and Kannada passages of FLORES, the same ones used in the earlier posts.</p>
+<figure><img src="img/fig-gr-zipf-5.png" alt="Figure 4, step 5 of 5"><figcaption>Figure 4, step 5 of 5: A warning. This is <b>random typing</b>: 38,145 "words" made by pressing 26 letters and a space at random. The plot is a staircase, since many words tie (and the single letters stand apart at the top), yet a straight line still gets an R² of 0.89 on it, against 0.99 for the real texts. A good R² on a log-log plot is cheap, and by itself is weak evidence for any particular law.</figcaption></figure>
+<p>Four readings of the figure, in the order they matter.</p>
+<ul>
+<li><strong>The law is real but it is not exactly 1.</strong> Over ranks 1 to 1,000 the English slope is -0.87 with R² = 0.991 (R² is the fraction of the variation in the data that the line explains; 1 is a perfect line). The most common English word, "the", occurs 2,677 times. A pure 1/r law would give the 10th word 268 occurrences and the 100th word 27; the real counts are 306 and 35, a little higher, which is what a slope shallower than -1 means.</li>
+<li><strong>It is hugely concentrated.</strong> The top 10 word types cover 23.8% of all the text and the top 100 cover 44.8%. Half the page is spent on a hundred words, which is also a reason why a language model's job is very uneven: some words and some contexts are seen constantly, and most are seen almost never. Of the 7,820 distinct English words, 54% occur exactly once.</li>
+<li><strong>Kannada has the same shape and a different size.</strong> The slope is -0.73 (R² = 0.994), and the top 100 words cover only 21.1% of the text. The data say why: Kannada attaches suffixes to words, so the same amount of text uses 13,355 distinct word forms against English's 7,820, and 73% of them occur only once. A word-level model of Kannada meets many more words it has never seen, a point about tokens that the next series picks up.</li>
+<li><strong>A straight line is cheap evidence.</strong> The last case of the figure is random typing, with no language in it at all. A straight line still fits it, with R² of 0.89 over the same ranks (about 0.9 for other random samples I tried), against 0.99 for the real texts. The tell is the staircase: many random words occur exactly 4, or exactly 1, times, so the data come in flat steps, and the 26 single letters stand apart at the top. In 1992 Wentian Li showed that this is no accident: random text has a Zipf-like word-frequency curve. So "it is straight on log-log" cannot, alone, show that a process obeys a power law.</li>
+</ul>
+<blockquote><p><strong>In research vs in production</strong></p>
+<p><strong>Power laws are easier to claim than to show.</strong> Clauset, Shalizi and Newman (2009) examined this in a paper on power laws in empirical data. They point out that the usual method, fitting a line to a log-log plot by least squares, "can produce substantially inaccurate estimates of parameters for power-law distributions", and "even in cases where such methods return accurate answers they are still unsatisfactory because they give no indication of whether the data obey a power law at all". They propose fitting by maximum likelihood (the idea of Basics 4) and testing whether a power law is plausible at all, and applied it to 24 data sets that people had conjectured to be power laws: "in some cases we find these conjectures to be consistent with the data while in others the power law is ruled out". The straight-line fits in this post are summaries of the range shown, in the same spirit as a trend line, and not tests of a law.</p></blockquote>
+<h2>Key takeaways</h2>
+<blockquote><p><strong>What to remember</strong></p>
+<ul>
+<li>Sort growth rates by what happens when the input <strong>doubles</strong>: log n gains a constant, n doubles, n log n slightly more than doubles, n² quadruples, n³ grows 8-fold, 2ⁿ squares. Big-O is the long-run statement; the crossover can be far away (13,747 in one example).</li>
+<li>A <strong>logarithm</strong> counts doublings, digits or yes/no questions. It turns products into sums, only rescales with the base, and compresses huge ranges. Doubling the items adds one question.</li>
+<li><strong>Exponentials outrun data.</strong> A count table grows V^C with context while data grows linearly; in the names, only 53,518 of 10 billion 7-letter contexts are ever seen, and held-out loss is best at C = 3.</li>
+<li><strong>Chains decay exponentially:</strong> pⁿ, with half-life ln 0.5/ln p. A 99% step gives 37% after 100 steps. A name's probability falls by about 11 per letter, the per-letter perplexity.</li>
+<li>Log vertical axis, straight line: <strong>exponential</strong>. Log-log, straight line: <strong>power law</strong>, with the slope as its exponent.</li>
+<li>Word frequency follows <strong>Zipf's law</strong> (slope -0.87 in English, -0.73 in Kannada here), but random text looks nearly straight too: a straight log-log plot is weak evidence.</li>
+<li>Loss falls as a <strong>power law</strong> in data, parameters and compute with small exponents (0.076, 0.095, 0.050 in the OpenAI study). Fits with R² of 0.96 to 0.99 still mispredicted by 2% to 14% here. A real fit needs an irreducible floor, the entropy of the data.</li>
+</ul></blockquote>
+<hr>
+<p><strong>Read the full post, with the interactive figures, derivations and questions with answers:</strong> <a href="https://somshekar632000.github.io/blog/growth/">Basics: Growth Rates, Logarithms and Power Laws</a></p>
+<p>This is one post from <strong>Rank Zero</strong>, a series that builds language models up from the fundamentals, one concept at a time. <a href="https://somshekar632000.github.io/blog/">Read the whole series</a>.</p>
+<p><strong>Somshekar M, Generative AI Engineer at BharatGen</strong><br>
+<a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a> · <a href="https://github.com/somshekar632000">GitHub</a> · <a href="https://somshekar632000.github.io/blog/">Rank Zero blog</a></p>
+</article></body></html>

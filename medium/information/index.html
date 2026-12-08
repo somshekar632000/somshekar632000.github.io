@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Entropy, Cross-Entropy and KL Divergence, Explained with a Game of 20 Questions</title>
+<meta name="robots" content="noindex, nofollow"><link rel="canonical" href="https://somshekar632000.github.io/blog/information/">
+<meta name="description" content="Surprise, entropy, cross-entropy and KL divergence, explained through a game of 20 Questions.">
+<meta property="article:published_time" content="2026-11-22T00:00:00+05:30"><meta name="author" content="Somshekar M">
+<meta name="medium:tags" content="Machine Learning, Information Theory, Language Models, Cross Entropy, Data Science">
+<style>body{font:18px/1.6 Georgia,serif;max-width:700px;margin:40px auto;padding:0 18px;color:#242424}img{max-width:100%}figure{margin:26px 0;text-align:center}figcaption{font:14px/1.45 sans-serif;color:#666;margin-top:6px}pre{background:#f5f5f5;padding:12px;overflow:auto;font-size:14px}blockquote{border-left:3px solid #242424;margin-left:0;padding-left:18px}</style></head>
+<body><article>
+<h1>Entropy, Cross-Entropy and KL Divergence, Explained with a Game of 20 Questions</h1>
+<h2>Surprise, entropy, cross-entropy and KL divergence, explained through a game of 20 Questions.</h2>
+<p><em>Originally published on Rank Zero on <time datetime="2026-11-22">November 22, 2026</time>. This is a condensed edition of one post in the Rank Zero series. Every figure in the original is interactive, and the full derivations, tables and exercises are there: <a href="https://somshekar632000.github.io/blog/information/">read the full post</a>. Where the text says "the last post" or "the first post", it means the earlier posts of the series, which are listed on <a href="https://somshekar632000.github.io/blog/">the Rank Zero blog</a>.</em></p>
+<p>In 1948 Claude Shannon, a 32-year-old engineer at Bell Labs, published a paper about sending messages down telephone wires. Its central idea, that information can be measured in bits and that the measurement is an average of logarithms of probabilities, turned out to be about much more than telephones. When people build a language model today, the number they watch fall, day after day, is Shannon's, usually quoted without credit.</p>
+<p>This post explains what that number means. It needs only the previous post, <a href="https://somshekar632000.github.io/blog/probability/">Basics: Probability</a>, and one game most people played as children.</p>
+
+<blockquote><p><strong>The whole post in one paragraph</strong></p>
+<p>An outcome with probability p carries -log₂ p bits of surprise: the number of yes/no questions it takes to identify it. Entropy is the average surprise of a distribution, the fewest questions any strategy can average. If you prepare your questions for the wrong distribution q when outcomes really come from p, you pay more: that average cost is the cross-entropy, and the extra over the entropy is the KL divergence. A language model is built by making exactly this cross-entropy, between real text and the model's predicted probabilities, as small as possible.</p></blockquote>
+<h2>Surprise, counted in questions</h2>
+<p>Here is the game. I think of something; you find out what it is by asking yes/no questions. What is the smartest way to ask, and how many questions does it take?</p>
+
+<p>With eight equally likely letters, the best strategy is to halve the possibilities each time, and it always takes three questions, because 2³ = 8. With 1,024 equally likely options it would take ten, with a million about twenty. That is why the parlour game allows 20 questions: in principle, enough to pick one thing out of a million.</p>
+<p>One yes/no answer that halves the possibilities is <strong>one bit</strong> of information. An outcome with probability 1/8 takes log₂ 8 = 3 bits to identify. In general an outcome with probability p carries</p>
+<figure><img src="img/eq-1.png" alt="h(x) = \log_2 \frac{1}{p(x)} = -\log_2 p(x) \text{ bits}"></figure>
+<p>This is its <strong>surprise</strong>, or self-information. A certain event (p = 1) carries 0 bits: you learn nothing by being told something you already knew. Rare events carry many bits. From the names: u after q is barely news, at 0.40 bits. The name ending right after q costs 3.28 bits. A w after q, which happens in 3 of the 272 cases, costs 6.50 bits, about as surprising as finding a z at any position in a name (6.57 bits).</p>
+<h3>Why a logarithm, and not something else?</h3>
+<p>Because surprises should add. Flip two fair coins. The probability of a particular pair of outcomes is 1/2 × 1/2 = 1/4, but the information should be one bit plus one bit, two bits: it takes one question per coin. The only well-behaved functions that turn multiplication into addition are logarithms, log(ab) = log a + log b. Shannon listed that requirement, together with "a certain event is no news" and "rarer is more surprising", and showed the logarithm is essentially forced.</p>
+<p>The base of the logarithm only sets the unit. Base 2 gives <strong>bits</strong> (formally shannons). The natural logarithm gives <strong>nats</strong>; 1 nat = 1.443 bits, and most machine-learning software reports nats. Base 10 gives bans, and that one has a history: Alan Turing and Jack Good invented the ban and the deciban at Bletchley Park in 1940, to add up the weight of evidence about each day's Enigma settings. Information theory has been cracking codes since before it had a name.</p>
+<h2>Entropy: the average surprise</h2>
+<p>Surprise belongs to one outcome. <strong>Entropy</strong> belongs to a whole distribution: it is the surprise you should expect, on average, when an outcome is drawn from it.</p>
+<figure><img src="img/eq-2.png" alt="H(p) = \sum_x p(x) \log_2 \frac{1}{p(x)} = -\sum_x p(x) \log_2 p(x)"></figure>
+<p>Each outcome contributes its probability times its surprise. Draw that as a rectangle, probability as the width and surprise as the height, and entropy becomes something you can see: the total area.</p>
+<figure><img src="img/fig-in-area-6.png" alt="Figure 2, step 6 of 6"><figcaption>Figure 2, step 6 of 6: One more experiment for below: raise every probability to the power 1/T and rescale so they add up to 1 again. Small T piles probability onto u and the area shrinks towards 0; large T flattens everything and the area grows. Chatbots have a setting called <b>temperature</b> that does exactly this, so it is really an entropy knob.</figcaption></figure>
+<p>The picture explains the two extremes without any algebra. A certain outcome is one rectangle of width 1 and height 0: area 0. Spread the probability evenly over V outcomes and every rectangle has height log₂ V: area log₂ V, the most any distribution over V outcomes can have. For the 27 symbols of the names, that maximum is 4.75 bits. Everything else lies in between.</p>
+<p>Notice the rare outcomes in the after-q distribution: tall, very thin rectangles. Each is very surprising when it happens, but it rarely happens, so it adds little area. Entropy is dominated by the outcomes that are both reasonably likely and reasonably surprising.</p>
+<p>Entropy has a second meaning, which is why the game in Figure 1 (on the blog) was not a detour. Shannon's <strong>source coding theorem</strong> says that no code can describe outcomes from p with fewer than H(p) bits each on average, and that codes exist which come arbitrarily close by encoding long runs of outcomes together. David Huffman's 1952 algorithm, used in Figure 1 (on the blog), finds the best code for one outcome at a time; its average is always between H and H + 1. For the letter after q, the entropy is 1.38 bits and Huffman's questions average 1.60.</p>
+<pre>import math
+def entropy(p):                      # p: list of probabilities that sum to 1
+    return -sum(x * math.log2(x) for x in p if x > 0)
+coin = [0.5, 0.5]
+after_q = [0.7574, 0.1029, 0.0478, 0.0478, 0.0441]           # u, end, i, a, everything else
+print(f"fair coin: {entropy(coin):.3f} bits")
+print(f"after q:   {entropy(after_q):.3f} bits")</pre>
+<pre>fair coin: 1.000 bits
+after q:   1.259 bits</pre>
+<p>Why 1.26 here and 1.38 in the figure? Because this code lumped the seven rarest letters into one bucket, "everything else". Lumping outcomes together throws away the information about which of them happened, so the entropy drops. Entropy always depends on how finely you describe the outcomes, which is one reason entropies computed with different ways of splitting text into symbols cannot be compared directly.</p>
+<h2>Cross-entropy: paying with the wrong code</h2>
+<p>Entropy assumes you know the true distribution p and design your questions for it. In real life you never know p. You have a <strong>model</strong>: a distribution q that you believe, and you design your questions for that. When an outcome x actually happens, it costs -log₂ q(x) bits under your code. Averaged over outcomes that really come from p:</p>
+<figure><img src="img/eq-3.png" alt="H(p, q) = -\sum_x p(x) \log_2 q(x)"></figure>
+<p>This is the <strong>cross-entropy</strong> of q relative to p: the average cost of describing data from p with a code built for q. Read it as "how surprised, on average, a believer in q is by a world that runs on p".</p>
+<figure><img src="img/fig-in-cross-6.png" alt="Figure 3, step 6 of 6"><figcaption>Figure 3, step 6 of 6: Building a language model means searching for probabilities that make this running average as small as possible. The average, usually computed with natural logarithms instead of base 2, is called the model's <b>loss</b>, and it can never go below the entropy.</figcaption></figure>
+<p>Three things to take from the figure.</p>
+<ul>
+<li><strong>You can never beat the truth.</strong> The cross-entropy is always at least the entropy, H(p, q) ≥ H(p), with equality only when q = p. (This is Gibbs' inequality.) The best possible model of data is the data's own distribution.</li>
+<li><strong>Ignoring context is expensive.</strong> A model built from overall letter frequencies thinks u is rare (1.4%), so every u after q costs it 6.19 bits, and its average is 5.52 bits instead of 1.38.</li>
+<li><strong>Confidence must be earned.</strong> A model that is 99% sure of u is right three times out of four and still averages 2.76 bits, twice the entropy, because every other letter costs it 11.3 bits. A model that gives probability exactly 0 to something that happens pays -log₂ 0 = ∞ bits: one impossible event, and its average is ruined forever.</li>
+</ul>
+<p>Now the connection that makes this the most important formula in the series. When we judge a model against real data, we do not have p as a list of probabilities; we only have the data, outcome after outcome. So we do exactly what Figure 3 does: go through the data, charge the model -log₂ q(x) for each outcome x that actually occurred, and average. That average estimates H(p, q) (it is the law of large numbers from the previous post again). Here are three models of the next symbol, each charged for all 228,146 letters of the names:</p>
+<figure><img src="img/tbl-1.png" alt="Table: Model What it knows Average cost per symbol Uniform nothing: every symbol 1/27 4.75 bits Letter frequencies (unigram) how common each symbol is 4.07 bits Bigram (one letter of cont"></figure>
+<p>The ranking is exactly what you would hope: the more a model knows about how the data behaves, the cheaper the data is under it. Building a language model means searching for the q that makes this number as small as possible. When it is computed with natural logarithms, people call it the model's <strong>loss</strong>.</p>
+<pre>import math
+def entropy(p):                       # p: probabilities of every outcome, summing to 1
+    return -sum(x * math.log2(x) for x in p if x > 0)
+def cross_entropy(p, q):              # outcomes really come from p; the code was built for q
+    return -sum(x * math.log2(y) for x, y in zip(p, q) if x > 0)
+def kl(p, q):                         # the extra cost of using q instead of p
+    return cross_entropy(p, q) - entropy(p)
+after_q = [0.7574, 0.1029, 0.0478, 0.0478, 0.0441]   # u, end, i, a, everything else
+guess = [0.2, 0.2, 0.2, 0.2, 0.2]                    # a model that knows nothing
+print(f"entropy of after_q:          {entropy(after_q):.3f} bits")
+print(f"cross-entropy, guessing:     {cross_entropy(after_q, guess):.3f} bits")
+print(f"KL(after_q || guess):        {kl(after_q, guess):.3f} bits")</pre>
+<pre>entropy of after_q:          1.259 bits
+cross-entropy, guessing:     2.322 bits
+KL(after_q || guess):        1.063 bits</pre>
+<h2>KL divergence: the price of being wrong</h2>
+<p>The red band in Figure 3 has a name. The <strong>Kullback–Leibler divergence</strong> is the extra cost of using q when the truth is p:</p>
+<figure><img src="img/eq-4.png" alt="D_{\mathrm{KL}}(p \,\|\, q) = H(p, q) - H(p) = \sum_x p(x) \log \frac{p(x)}{q(x)}"></figure>
+<p>It is zero only when q = p, and positive otherwise. For the letter after q, a model built from overall letter frequencies wastes 4.15 bits per letter. KL divergence is often described as a distance between distributions, and it is not one, for a reason you can check with one line of arithmetic: swap the two distributions and you get a different number.</p>
+<pre>p, q = [0.7, 0.2, 0.1], [0.5, 0.3, 0.2]
+print(f"KL(p||q) = {kl(p, q):.4f} bits,  KL(q||p) = {kl(q, p):.4f} bits")</pre>
+<pre>KL(p||q) = 0.1228 bits,  KL(q||p) = 0.1328 bits</pre>
+<p>Sometimes the two directions are not just different but wildly different. D_KL(p ‖ q) is infinite if q gives zero probability to anything p can produce. Take p to be the overall letter frequencies and q the distribution after q, which never saw b, c or most other letters follow q: the divergence is infinite in that direction and a modest 4.15 bits in the other.</p>
+<h3>Forward or reverse: two kinds of mistake</h3>
+<p>When a model is too simple to match the data exactly, it has to be wrong somewhere, and the direction of the divergence decides where. This is easiest to see with a target that has two separate bumps and a model that can only make one.</p>
+<figure><img src="img/fig-in-kl-5.png" alt="Figure 4, step 5 of 5"><figcaption>Figure 4, step 5 of 5: So the direction is a choice about which mistake you prefer. Forward KL would rather be <b>vague</b> than miss anything: it covers both answers and wastes probability on the empty middle. Reverse KL would rather be <b>narrow</b> than wrong: it commits to one answer and acts as if the other did not exist. Language models make both kinds of mistake, as later posts will show.</figcaption></figure>
+<p>The forward divergence D_KL(p ‖ q) is an average over the data, so it punishes the model for missing anything the data does: it is <strong>mass-covering</strong>. The fitted curve straddles both bumps (centre 0, width 3.19) and, as a side effect, puts plenty of probability in the empty valley where the data has almost none. The reverse divergence D_KL(q ‖ p) is an average over the model's own outputs, so it punishes the model for producing anything the data would not: it is <strong>mode-seeking</strong>. Started near a bump, the fit hugs that bump (centre 2.98, width 1.02) and ignores the other one entirely.</p>
+<p>A useful way to remember the difference: forward KL is a model that is afraid of being surprised, so it hedges; reverse KL is a model that is afraid of saying something false, so it commits. Neither is "the right one". Which mistake you prefer depends on what the model is for.</p>
+<h2>Key takeaways</h2>
+<blockquote><p><strong>What to remember</strong></p>
+<ul>
+<li>An outcome with probability p carries -log₂ p bits: the number of yes/no questions that identify it. Logarithms make the surprises of independent events add.</li>
+<li>Entropy is the average surprise, the area under Figure 2's rectangles: 0 for certainty, log₂ V for a uniform choice among V. No code can average fewer bits.</li>
+<li>Conditional entropy is the uncertainty left after seeing context; mutual information is how much the context removed. Language modelling is the business of lowering conditional entropy with more context.</li>
+<li>Cross-entropy H(p, q) is the cost of data from p under a model q. It is the language-model loss, it is never below H(p), and it punishes confident mistakes without mercy.</li>
+<li>KL divergence is the gap, H(p,q) - H(p). It is asymmetric: forward KL covers every mode, reverse KL picks one. Pretraining uses the first; RLHF penalties and some distillation methods use the second.</li>
+<li>Bits or nats is a choice of logarithm base; per token or per byte is a choice that changes the number and must be consistent.</li>
+</ul></blockquote>
+<hr>
+<p><strong>Read the full post, with the interactive figures, derivations and questions with answers:</strong> <a href="https://somshekar632000.github.io/blog/information/">Basics: Information, Entropy and Cross-Entropy</a></p>
+<p>This is one post from <strong>Rank Zero</strong>, a series that builds language models up from the fundamentals, one concept at a time. <a href="https://somshekar632000.github.io/blog/">Read the whole series</a>.</p>
+<p><strong>Somshekar M, Generative AI Engineer at BharatGen</strong><br>
+<a href="https://www.linkedin.com/in/somshekar-m">LinkedIn</a> · <a href="https://github.com/somshekar632000">GitHub</a> · <a href="https://somshekar632000.github.io/blog/">Rank Zero blog</a></p>
+</article></body></html>
